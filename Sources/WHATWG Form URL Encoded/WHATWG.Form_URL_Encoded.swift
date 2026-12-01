@@ -1,0 +1,44 @@
+extension WHATWG {
+    public enum Form_URL_Encoded {}
+}
+
+extension WHATWG.Form_URL_Encoded {
+
+    public static func serialize(_ pairs: [(String, String)]) -> String {
+        pairs
+            .map { name, value in
+                let encodedName = PercentEncoding.encode(name, space: .plus)
+                let encodedValue = PercentEncoding.encode(value, space: .plus)
+                return "\(encodedName)=\(encodedValue)"
+            }
+            .joined(separator: "&")
+    }
+
+    public static func parse(_ input: String) -> [(String, String)] {
+
+        guard !input.isEmpty else { return [] }
+
+        return
+            input
+            .split(separator: "&", omittingEmptySubsequences: false)
+            .compactMap { pair in
+
+                guard !pair.isEmpty else { return nil }
+
+                let components = pair.split(
+                    separator: "=",
+                    maxSplits: 1,
+                    omittingEmptySubsequences: false
+                )
+                guard !components.isEmpty else { return nil }
+
+                let name = String(components[0])
+                let value = components.count > 1 ? String(components[1]) : ""
+
+                return (
+                    PercentEncoding.decode(keepingInvalidEscapes: name, space: .plus),
+                    PercentEncoding.decode(keepingInvalidEscapes: value, space: .plus)
+                )
+            }
+    }
+}

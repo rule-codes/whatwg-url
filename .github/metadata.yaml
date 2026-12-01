@@ -1,0 +1,13 @@
+# .github/metadata.yaml
+# Triaged by AI-assisted bulk pass (2026-04-29).
+description: "Swift implementation of WHATWG URL Living Standard."
+topics:
+  - standards
+  - whatwg
+  - url
+  - uri
+  - web-standards
+homepage: "https://rule.codes"
+readme:
+  family: E
+layer: standards

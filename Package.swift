@@ -30,10 +30,6 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/ietf-rfc-4291", branch: "main", traits: ["Coder"]),
         .package(url: "https://github.com/rule-codes/ietf-rfc-5952", branch: "main", traits: ["Coder"]),
         .package(url: "https://github.com/rule-codes/ietf-rfc-791", branch: "main", traits: ["Coder"]),
-        .package(
-            url: "https://github.com/rule-codes/domain-standard",
-            branch: "main"
-        ),
     ],
     targets: [
 
@@ -44,7 +40,6 @@ let package = Package(
                 .target(name: "WHATWG Form URL Encoded"),
                 .product(name: "ASCII", package: "ascii"),
                 .product(name: "Byte", package: "byte"),
-                .product(name: "Domain Standard", package: "domain-standard"),
                 .product(name: "RFC 4291", package: "ietf-rfc-4291"),
                 .product(name: "RFC 5952", package: "ietf-rfc-5952"),
                 .product(name: "RFC 791", package: "ietf-rfc-791"),
@@ -74,7 +69,6 @@ let package = Package(
                 .target(name: "WHATWG URL"),
                 .product(name: "ASCII", package: "ascii"),
                 .product(name: "Byte", package: "byte"),
-                .product(name: "Domain Standard", package: "domain-standard"),
                 .product(name: "RFC 4291", package: "ietf-rfc-4291"),
                 .product(name: "RFC 791", package: "ietf-rfc-791"),
             ]

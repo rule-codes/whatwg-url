@@ -1,6 +1,5 @@
 import ASCII
 public import Byte
-public import Domain_Standard
 public import RFC_4291
 import RFC_5952
 public import RFC_791
@@ -9,7 +8,7 @@ extension WHATWG.URL {
 
     public enum Host: Hashable, Sendable {
 
-        case domain(Domain_Standard::Domain)
+        case domain(WHATWG.URL.Domain)
 
         case ipv4(IETF.RFC.`791`.IPv4.Address)
 
@@ -62,8 +61,8 @@ extension WHATWG.URL.Host {
                 return
             }
 
-            do throws(Domain_Standard::Domain.Error) {
-                let domain = try Domain_Standard::Domain(hostString)
+            do throws(WHATWG.URL.Domain.Error) {
+                let domain = try WHATWG.URL.Domain(hostString)
                 self = .domain(domain)
             } catch {
                 throw .invalidDomain(hostString)
@@ -80,7 +79,7 @@ extension WHATWG.URL.Host: CustomStringConvertible {
     public var description: String {
         switch self {
         case .domain(let domain):
-            return domain.name
+            return domain.rawValue
 
         case .ipv4(let address):
             return address.description

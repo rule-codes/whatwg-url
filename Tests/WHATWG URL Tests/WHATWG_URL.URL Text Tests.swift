@@ -1,5 +1,4 @@
 import Byte
-import Domain_Standard
 import RFC_791
 import Testing
 
@@ -17,7 +16,7 @@ struct `WHATWG.URL Text Tests` {
 
     @Test
     func `a domain host renders as its name`() throws {
-        let host = WHATWG.URL.Host.domain(try Domain("example.com"))
+        let host = WHATWG.URL.Host.domain(try WHATWG.URL.Domain("example.com"))
         #expect(host.description == "example.com")
     }
 
@@ -50,7 +49,7 @@ struct `WHATWG.URL Text Tests` {
     func `a URL round-trips through its href`() throws {
         let url = WHATWG.URL(
             scheme: .https,
-            host: .domain(try Domain("example.com")),
+            host: .domain(try WHATWG.URL.Domain("example.com")),
             port: 8443,
             path: .list(["p"]),
             query: "k=v",
@@ -73,7 +72,7 @@ struct `WHATWG.URL Text Tests` {
     func `an href reads back from its own text`() throws {
         let href = WHATWG.URL(
             scheme: .https,
-            host: .domain(try Domain("example.com")),
+            host: .domain(try WHATWG.URL.Domain("example.com")),
             path: .list(["a", "b"])
         ).href
         #expect(href.value == "https://example.com/a/b")
@@ -84,7 +83,7 @@ struct `WHATWG.URL Text Tests` {
     func `a URL reads back from its own bytes`() throws {
         let url = WHATWG.URL(
             scheme: .https,
-            host: .domain(try Domain("example.com")),
+            host: .domain(try WHATWG.URL.Domain("example.com")),
             port: 8443,
             path: .list(["p"]),
             query: "k=v",
@@ -109,7 +108,7 @@ struct `WHATWG.URL Text Tests` {
         let bytes = [Byte](utf8: "example.com")
         #expect(
             try WHATWG.URL.Host(ascii: bytes, in: .special)
-                == .domain(try Domain("example.com"))
+                == .domain(try WHATWG.URL.Domain("example.com"))
         )
         #expect(try WHATWG.URL.Host(ascii: bytes, in: .nonSpecial) == .opaque("example.com"))
     }

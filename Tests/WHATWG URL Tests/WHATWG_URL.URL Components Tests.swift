@@ -1,4 +1,3 @@
-import Domain_Standard
 import RFC_791
 import Testing
 
@@ -14,7 +13,7 @@ extension `WHATWG.URL Tests` {
                 scheme: .https,
                 username: "user",
                 password: "pass",
-                host: .domain(try Domain("example.com")),
+                host: .domain(try WHATWG.URL.Domain("example.com")),
                 port: 8080,
                 path: .list(["path", "to", "resource"]),
                 query: "key=value",
@@ -24,7 +23,7 @@ extension `WHATWG.URL Tests` {
             #expect(url.scheme == .https)
             #expect(url.username == "user")
             #expect(url.password == "pass")
-            #expect(url.host == .domain(try Domain("example.com")))
+            #expect(url.host == .domain(try WHATWG.URL.Domain("example.com")))
             #expect(url.port == 8080)
             #expect(url.path == .list(["path", "to", "resource"]))
             #expect(url.query == "key=value")
@@ -37,7 +36,7 @@ extension `WHATWG.URL Tests` {
                 scheme: .https,
                 username: "user",
                 password: "pass",
-                host: .domain(try Domain("example.com")),
+                host: .domain(try WHATWG.URL.Domain("example.com")),
                 port: 8080,
                 path: .list(["path", "to", "resource"]),
                 query: "key=value",
@@ -55,7 +54,7 @@ extension `WHATWG.URL Tests` {
         func `URL serialization without credentials`() throws {
             let url = WHATWG.URL(
                 scheme: .https,
-                host: .domain(try Domain("example.com")),
+                host: .domain(try WHATWG.URL.Domain("example.com")),
                 path: .list(["path"])
             )
 
@@ -68,7 +67,7 @@ extension `WHATWG.URL Tests` {
 
             let url = WHATWG.URL(
                 scheme: .https,
-                host: .domain(try Domain("example.com")),
+                host: .domain(try WHATWG.URL.Domain("example.com")),
                 port: 443,
                 path: .list(["path"])
             )
@@ -81,7 +80,7 @@ extension `WHATWG.URL Tests` {
         func `URL serialization with non-default port`() throws {
             let url = WHATWG.URL(
                 scheme: .https,
-                host: .domain(try Domain("example.com")),
+                host: .domain(try WHATWG.URL.Domain("example.com")),
                 port: 8443,
                 path: .list(["path"])
             )
@@ -137,7 +136,7 @@ extension `WHATWG.URL Tests` {
 
         @Test
         func `URLHost domain serialization`() throws {
-            let host = WHATWG.URL.Host.domain(try Domain("example.com"))
+            let host = WHATWG.URL.Host.domain(try WHATWG.URL.Domain("example.com"))
             #expect(host.description == "example.com")
         }
 
@@ -185,7 +184,7 @@ extension `WHATWG.URL Tests` {
         func `URL origin for special schemes`() throws {
             let url = WHATWG.URL(
                 scheme: .https,
-                host: .domain(try Domain("example.com")),
+                host: .domain(try WHATWG.URL.Domain("example.com")),
                 port: 443,
                 path: .list(["path"])
             )
@@ -197,7 +196,7 @@ extension `WHATWG.URL Tests` {
         func `URL searchParams getter and setter`() throws {
             var url = WHATWG.URL(
                 scheme: .https,
-                host: .domain(try Domain("example.com")),
+                host: .domain(try WHATWG.URL.Domain("example.com")),
                 path: .list(["path"]),
                 query: "name=John&age=30"
             )

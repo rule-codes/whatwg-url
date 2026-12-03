@@ -276,25 +276,37 @@ extension WHATWG.URL {
                 }
 
             case .pathStart:
-                state = .path
-                if c != ASCII.Code.slash.byte {
-                    pointer -= 1
+                if let scheme = url.scheme, Scheme.isSpecial(scheme) {
+                    state = .path
+                    if c != ASCII.Code.slash.byte {
+                        pointer -= 1
+                    }
+                } else if c == ASCII.Code.questionMark.byte {
+                    state = .query
+                } else if c == ASCII.Code.numberSign.byte {
+                    state = .fragment
+                } else if c != nil {
+                    state = .path
+                    if c != ASCII.Code.slash.byte {
+                        pointer -= 1
+                    }
                 }
 
             case .path:
                 if c == nil || c == ASCII.Code.slash.byte || c == ASCII.Code.questionMark.byte
                     || c == ASCII.Code.numberSign.byte
                 {
-                    if !buffer.isEmpty {
-                        let decoded = WHATWG.URL.PercentEncoding.decode(buffer)
-
-                        if decoded == ".." {
-                            url.popPathSegment()
-                        } else if decoded != "." {
-                            url.pushPathSegment(decoded)
-                        }
-                        buffer = ""
+                    // The URL Standard's path state: an empty segment is kept, so `/en/` and `/a//b` stay as written.
+                    let decoded = WHATWG.URL.PercentEncoding.decode(buffer)
+                    if decoded == ".." {
+                        url.popPathSegment()
+                        if c != ASCII.Code.slash.byte { url.pushPathSegment("") }
+                    } else if decoded == "." {
+                        if c != ASCII.Code.slash.byte { url.pushPathSegment("") }
+                    } else {
+                        url.pushPathSegment(decoded)
                     }
+                    buffer = ""
 
                     if c == ASCII.Code.slash.byte {
 

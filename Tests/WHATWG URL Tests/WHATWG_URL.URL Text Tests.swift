@@ -138,3 +138,23 @@ struct `WHATWG.URL Text Tests` {
         )
     }
 }
+
+extension `WHATWG.URL Text Tests` {
+    @Test
+    func `an empty path segment is kept, so a trailing solidus stays and a relative address resolves under it`() throws {
+        let base = try #require(WHATWG.URL(parsing: "https://example.com/en/"))
+        #expect(base.description == "https://example.com/en/")
+        #expect(WHATWG.URL(parsing: "big.png", base: base)?.description == "https://example.com/en/big.png")
+        #expect(WHATWG.URL(parsing: "https://example.com/a//b")?.description == "https://example.com/a//b")
+        #expect(WHATWG.URL(parsing: "https://example.com/a/..")?.description == "https://example.com/")
+        #expect(WHATWG.URL(parsing: "https://example.com/a/.")?.description == "https://example.com/a/")
+    }
+
+    @Test
+    func `a special address without a path has the root path, and one without a special scheme has none`() throws {
+        #expect(WHATWG.URL(parsing: "https://example.com")?.description == "https://example.com/")
+        #expect(WHATWG.URL(parsing: "https://example.com?q")?.description == "https://example.com/?q")
+        #expect(WHATWG.URL(parsing: "foo://host")?.description == "foo://host")
+        #expect(WHATWG.URL(parsing: "foo://host?q#f")?.description == "foo://host?q#f")
+    }
+}

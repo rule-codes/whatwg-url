@@ -37,7 +37,7 @@ extension `WHATWG.URL Tests` {
             #expect(url.scheme.value == "http")
             #expect(url.host == .domain(try Domain_Standard::Domain("example.com")))
             #expect(url.port == nil)
-            #expect(url.path == .list([]))
+            #expect(url.path == .list([""]))
         }
 
         @Test
@@ -183,13 +183,13 @@ extension `WHATWG.URL Tests` {
         @Test
         func `trailing single dot removed`() throws {
             let url = try WHATWG.URL("http://example.com/a/b/.")
-            #expect(url.path == .list(["a", "b"]))
+            #expect(url.path == .list(["a", "b", ""]))
         }
 
         @Test
         func `trailing double dot pops`() throws {
             let url = try WHATWG.URL("http://example.com/a/b/..")
-            #expect(url.path == .list(["a"]))
+            #expect(url.path == .list(["a", ""]))
         }
     }
 
@@ -407,13 +407,13 @@ extension `WHATWG.URL Tests` {
         @Test
         func `empty path`() throws {
             let url = try WHATWG.URL("http://example.com")
-            #expect(url.path == .list([]))
+            #expect(url.path == .list([""]))
         }
 
         @Test
         func `trailing slash creates empty segment`() throws {
             let url = try WHATWG.URL("http://example.com/")
-            #expect(url.path == .list([]))
+            #expect(url.path == .list([""]))
         }
 
         @Test

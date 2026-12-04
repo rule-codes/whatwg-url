@@ -296,7 +296,6 @@ extension WHATWG.URL {
                 if c == nil || c == ASCII.Code.slash.byte || c == ASCII.Code.questionMark.byte
                     || c == ASCII.Code.numberSign.byte
                 {
-                    // The URL Standard's path state: an empty segment is kept, so `/en/` and `/a//b` stay as written.
                     let decoded = WHATWG.URL.PercentEncoding.decode(buffer)
                     if decoded == ".." {
                         url.popPathSegment()

@@ -1,4 +1,4 @@
-import WHATWG_Form_URL_Encoded
+import WHATWG_URL_Form_Encoding
 
 extension WHATWG {
     public struct URL: Hashable, Sendable {

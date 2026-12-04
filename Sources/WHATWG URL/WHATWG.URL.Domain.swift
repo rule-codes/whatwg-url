@@ -32,8 +32,8 @@ extension WHATWG.URL.Domain {
     /// A forbidden domain code point: a forbidden host code point, a C0
     /// control, U+0025 (%) or U+007F DELETE.
     private static func isForbidden(_ character: Character) -> Bool {
-        guard let scalar = character.unicodeScalars.first else { return false }
-        switch scalar.value {
+        guard let byte = character.utf8.first else { return false }
+        switch byte {
         case 0x00...0x20, 0x7F:
             return true
 

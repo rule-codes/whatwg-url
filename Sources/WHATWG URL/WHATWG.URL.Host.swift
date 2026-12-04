@@ -79,7 +79,7 @@ extension WHATWG.URL.Host: CustomStringConvertible {
     public var description: String {
         switch self {
         case .domain(let domain):
-            return domain.rawValue
+            return domain.description
 
         case .ipv4(let address):
             return address.description

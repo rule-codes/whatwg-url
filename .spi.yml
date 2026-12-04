@@ -3,4 +3,4 @@ builder:
   configs:
   - documentation_targets:
     - WHATWG URL
-    - WHATWG Form URL Encoded
+    - WHATWG URL Form Encoding

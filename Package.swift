@@ -19,8 +19,8 @@ let package = Package(
         ),
 
         .library(
-            name: "WHATWG Form URL Encoded",
-            targets: ["WHATWG Form URL Encoded"]
+            name: "WHATWG URL Form Encoding",
+            targets: ["WHATWG URL Form Encoding"]
         ),
     ],
     dependencies: [
@@ -37,7 +37,7 @@ let package = Package(
             name: "WHATWG URL",
             dependencies: [
                 .product(name: "WHATWG", package: "whatwg"),
-                .target(name: "WHATWG Form URL Encoded"),
+                .target(name: "WHATWG URL Form Encoding"),
                 .product(name: "ASCII", package: "ascii"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "RFC 4291", package: "ietf-rfc-4291"),
@@ -47,7 +47,7 @@ let package = Package(
         ),
 
         .target(
-            name: "WHATWG Form URL Encoded",
+            name: "WHATWG URL Form Encoding",
             dependencies: [
                 .product(name: "WHATWG", package: "whatwg"),
                 .product(name: "ASCII", package: "ascii"),
@@ -56,9 +56,9 @@ let package = Package(
         ),
 
         .testTarget(
-            name: "WHATWG Form URL Encoded Tests",
+            name: "WHATWG URL Form Encoding Tests",
             dependencies: [
-                .target(name: "WHATWG Form URL Encoded"),
+                .target(name: "WHATWG URL Form Encoding"),
                 .product(name: "ASCII", package: "ascii"),
                 .product(name: "Byte", package: "byte"),
             ]

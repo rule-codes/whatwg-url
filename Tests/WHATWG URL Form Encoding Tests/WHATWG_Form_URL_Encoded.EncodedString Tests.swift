@@ -1,7 +1,7 @@
 import Byte
 import Testing
 
-@testable import WHATWG_Form_URL_Encoded
+@testable import WHATWG_URL_Form_Encoding
 
 @Suite
 struct `WHATWG.Form_URL_Encoded.EncodedString Tests` {

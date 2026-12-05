@@ -40,9 +40,9 @@ let package = Package(
                 .target(name: "WHATWG URL Form Encoding"),
                 .product(name: "ASCII", package: "ascii"),
                 .product(name: "Byte", package: "byte"),
-                .product(name: "RFC 4291", package: "ietf-rfc-4291"),
-                .product(name: "RFC 5952", package: "ietf-rfc-5952"),
-                .product(name: "RFC 791", package: "ietf-rfc-791"),
+                .product(name: "IETF RFC 4291", package: "ietf-rfc-4291"),
+                .product(name: "IETF RFC 5952", package: "ietf-rfc-5952"),
+                .product(name: "IETF RFC 791", package: "ietf-rfc-791"),
             ]
         ),
 
@@ -69,8 +69,8 @@ let package = Package(
                 .target(name: "WHATWG URL"),
                 .product(name: "ASCII", package: "ascii"),
                 .product(name: "Byte", package: "byte"),
-                .product(name: "RFC 4291", package: "ietf-rfc-4291"),
-                .product(name: "RFC 791", package: "ietf-rfc-791"),
+                .product(name: "IETF RFC 4291", package: "ietf-rfc-4291"),
+                .product(name: "IETF RFC 791", package: "ietf-rfc-791"),
             ]
         ),
     ],

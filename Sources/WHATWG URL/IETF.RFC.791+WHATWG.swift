@@ -1,4 +1,4 @@
-public import RFC_791
+public import IETF_RFC_791
 
 extension IETF.RFC.`791`.IPv4.Address {
 

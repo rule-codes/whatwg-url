@@ -1,6 +1,6 @@
 import Byte
-public import RFC_4291
-import RFC_791
+public import IETF_RFC_4291
+import IETF_RFC_791
 
 extension IETF.RFC.`4291`.IPv6.Address {
 

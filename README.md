@@ -1,6 +1,6 @@
 # whatwg-url
 
-Use this package when you need to parse, resolve and serialize URLs following the WHATWG URL Standard's parser, or to encode and decode `application/x-www-form-urlencoded` text. Start from `WHATWG_URL.URL` for URLs and `WHATWG_URL.URL.Search.Params` for a query's name and value pairs. If you only need form encoding, use the `WHATWG URL Form Encoding` product and start from `WHATWG.Form_URL_Encoded`. If you need RFC 3986 URI syntax rather than browser URL parsing, use swift-rfc-3986.
+Use this package when you need to parse, resolve and serialize URLs following the WHATWG URL Standard's parser, or to encode and decode `application/x-www-form-urlencoded` text. Start from `WHATWG_URL.URL` for URLs and `WHATWG_URL.URL.Search.Params` for a query's name and value pairs. If you only need form encoding, use the `WHATWG URL Form Encoding` product and start from `WHATWG.Form_URL_Encoded`. If you need RFC 3986 URI syntax rather than browser URL parsing, use ietf-rfc-3986.
 
 ## Laws
 

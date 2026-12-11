@@ -1,6 +1,6 @@
 extension WHATWG.URL.Path {
 
-    public struct Context: Sendable {
+    @frozen public struct Context: Sendable {
         public let kind: Kind
 
         public init(_ kind: Kind = .list) {

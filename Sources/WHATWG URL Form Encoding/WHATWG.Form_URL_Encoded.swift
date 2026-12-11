@@ -1,5 +1,5 @@
 extension WHATWG {
-    public enum Form_URL_Encoded {}
+    @frozen public enum Form_URL_Encoded {}
 }
 
 extension WHATWG.Form_URL_Encoded {

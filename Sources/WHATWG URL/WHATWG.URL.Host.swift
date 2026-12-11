@@ -6,7 +6,7 @@ public import IETF_RFC_791
 
 extension WHATWG.URL {
 
-    public enum Host: Hashable, Sendable {
+    @frozen public enum Host: Hashable, Sendable {
 
         case domain(WHATWG.URL.Domain)
 

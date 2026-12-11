@@ -1,6 +1,6 @@
 extension WHATWG.URL.Host {
 
-    public enum Error: Swift::Error, Hashable, Sendable {
+    @frozen public enum Error: Swift::Error, Hashable, Sendable {
 
         case invalidDomain(String)
 

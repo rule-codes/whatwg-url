@@ -2,7 +2,7 @@ public import Byte
 
 extension WHATWG.URL {
 
-    public enum Path: Hashable, Sendable {
+    @frozen public enum Path: Hashable, Sendable {
 
         case opaque(String)
 

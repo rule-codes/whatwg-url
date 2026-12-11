@@ -1,6 +1,6 @@
 extension WHATWG.Form_URL_Encoded {
 
-    public enum SpaceEncoding: Sendable, Hashable {
+    @frozen public enum SpaceEncoding: Sendable, Hashable {
 
         case plus
 

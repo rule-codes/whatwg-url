@@ -1,6 +1,6 @@
 extension WHATWG.URL {
 
-    public struct ParsingContext: Sendable {
+    @frozen public struct ParsingContext: Sendable {
 
         public let base: WHATWG.URL?
 

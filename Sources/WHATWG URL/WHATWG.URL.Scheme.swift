@@ -3,7 +3,7 @@ public import Byte
 
 extension WHATWG.URL {
 
-    public struct Scheme: Hashable, Sendable {
+    @frozen public struct Scheme: Hashable, Sendable {
 
         public let value: String
 

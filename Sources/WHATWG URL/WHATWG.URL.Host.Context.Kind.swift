@@ -1,6 +1,6 @@
 extension WHATWG.URL.Host.Context {
 
-    public enum Kind: Sendable, Hashable {
+    @frozen public enum Kind: Sendable, Hashable {
         case special
         case nonSpecial
     }

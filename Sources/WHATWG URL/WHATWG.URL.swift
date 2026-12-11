@@ -1,7 +1,7 @@
 import WHATWG_URL_Form_Encoding
 
 extension WHATWG {
-    public struct URL: Hashable, Sendable {
+    @frozen public struct URL: Hashable, Sendable {
 
         public var scheme: Scheme
 

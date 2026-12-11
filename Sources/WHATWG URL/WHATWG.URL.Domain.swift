@@ -1,13 +1,6 @@
 extension WHATWG.URL {
 
-    /// A domain of the URL Standard (§3.1): a non-empty ASCII string that
-    /// identifies a realm within a network.
-    ///
-    /// The host parser lowercases ASCII letters, as UTS #46 mapping does, and
-    /// refuses a forbidden domain code point. Label and name lengths are not
-    /// checked: the URL Standard leaves DNS length limits off when it is not
-    /// strict.
-    public struct Domain: Hashable, Sendable {
+    @frozen public struct Domain: Hashable, Sendable {
 
         public let rawValue: String
 
@@ -29,8 +22,6 @@ extension WHATWG.URL {
 
 extension WHATWG.URL.Domain {
 
-    /// A forbidden domain code point: a forbidden host code point, a C0
-    /// control, U+0025 (%) or U+007F DELETE.
     private static func isForbidden(_ character: Character) -> Bool {
         guard let byte = character.utf8.first else { return false }
         switch byte {

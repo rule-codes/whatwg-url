@@ -2,7 +2,7 @@ import WHATWG_URL_Form_Encoding
 
 extension WHATWG.URL.Search {
 
-    public struct Params {
+    @frozen public struct Params {
         private var pairs: [(String, String)]
 
         public init() {

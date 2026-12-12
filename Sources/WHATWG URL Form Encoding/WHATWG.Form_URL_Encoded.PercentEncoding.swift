@@ -126,7 +126,7 @@ extension WHATWG.Form_URL_Encoded.PercentEncoding {
         return decoded
     }
 
-    private static func failure(in string: String) -> Error {
+    private static func failure(in string: String) -> WHATWG.Form_URL_Encoded.PercentEncoding.Error {
         var index = string.startIndex
         while index < string.endIndex {
             if string[index] == "%" {

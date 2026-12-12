@@ -53,7 +53,7 @@ extension WHATWG.URL.Scheme {
         }
     }
 
-    private static func parse(ascii bytes: UnsafeBufferPointer<Byte>) -> Result<Self, Error> {
+    private static func parse(ascii bytes: UnsafeBufferPointer<Byte>) -> Result<Self, WHATWG.URL.Scheme.Error> {
         guard let first = unsafe bytes.first else {
             return .failure(.emptyScheme)
         }

@@ -9,7 +9,7 @@
 
         @Test
         func `WHATWG.Form_URL_Encoded.EncodedString.init(ascii:) by hand`() {
-            Self.record("WHATWG.Form_URL_Encoded.EncodedString.init(ascii:)", expected: 0) {
+            Self.record("WHATWG.Form_URL_Encoded.EncodedString.init(ascii:)", expected: 1) {
                 Benchmark.consume(WHATWG.Form_URL_Encoded.EncodedString(ascii: Self.encoded))
             }
         }

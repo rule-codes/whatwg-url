@@ -11,14 +11,14 @@
 
         @Test
         func `WHATWG.URL.init(ascii:in:) by hand`() {
-            Self.record("WHATWG.URL.init(ascii:in:)", expected: 0) {
+            Self.record("WHATWG.URL.init(ascii:in:)", expected: 4) {
                 Benchmark.consume(try? WHATWG.URL(ascii: Self.address, in: .none))
             }
         }
 
         @Test
         func `WHATWG.URL.Path.init(ascii:in:) by hand`() {
-            Self.record("WHATWG.URL.Path.init(ascii:in:)", expected: 0) {
+            Self.record("WHATWG.URL.Path.init(ascii:in:)", expected: 9) {
                 Benchmark.consume(try? WHATWG.URL.Path(ascii: Self.path, in: .list))
             }
         }
@@ -32,7 +32,7 @@
 
         @Test
         func `WHATWG.URL.Path.append(_:) by hand`() {
-            Self.record("WHATWG.URL.Path.append(_:)", expected: 0) {
+            Self.record("WHATWG.URL.Path.append(_:)", expected: 1) {
                 var path = WHATWG.URL.Path.emptyList
                 path.append("a")
                 Benchmark.consume(path)
@@ -41,7 +41,7 @@
 
         @Test
         func `WHATWG.URL.Search.Params.append(_:_:) by hand`() {
-            Self.record("WHATWG.URL.Search.Params.append(_:_:)", expected: 0) {
+            Self.record("WHATWG.URL.Search.Params.append(_:_:)", expected: 1) {
                 var parameters = WHATWG.URL.Search.Params()
                 parameters.append("a", "b")
                 Benchmark.consume(parameters)

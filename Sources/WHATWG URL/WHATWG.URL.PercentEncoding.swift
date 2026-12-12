@@ -21,6 +21,9 @@ extension WHATWG.URL.PercentEncoding {
 extension WHATWG.URL.PercentEncoding {
 
     static func decode(_ input: String) -> String {
+        guard input.utf8.contains(ASCII.Character.Graphic.percentSign) else {
+            return input
+        }
         var result = ""
         let chars = Array(input)
         var i = 0

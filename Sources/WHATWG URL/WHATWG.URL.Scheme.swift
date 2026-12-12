@@ -41,7 +41,33 @@ extension WHATWG.URL.Scheme {
 
     public init<Bytes: Swift::Collection>(ascii bytes: Bytes) throws(Error)
     where Bytes.Element == Byte {
-        try self.init(String(decoding: bytes, as: UTF8.self))
+        guard let first = bytes.first else {
+            throw .emptyScheme
+        }
+
+        guard ASCII.Code(unchecked: first).isLetter else {
+            throw .mustStartWithAlpha(Character(UnicodeScalar(first.bitPattern)))
+        }
+
+        for byte in bytes.dropFirst() {
+            let isValid =
+                ASCII.Code(unchecked: byte).isAlphanumeric || byte == ASCII.Code.plus.byte
+                || byte == ASCII.Code.hyphen.byte || byte == ASCII.Code.period.byte
+
+            guard isValid else {
+                throw .invalidCharacter(Character(UnicodeScalar(byte.bitPattern)))
+            }
+        }
+
+        let value = String(unsafeUninitializedCapacity: bytes.count) { buffer in
+            var offset = 0
+            for byte in bytes {
+                unsafe buffer[offset] = ASCII.Code(unchecked: byte).lowercased().underlying
+                offset += 1
+            }
+            return offset
+        }
+        self.init(__unchecked: (), value: value)
     }
 }
 

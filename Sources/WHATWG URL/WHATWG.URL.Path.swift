@@ -26,20 +26,21 @@ extension WHATWG.URL.Path {
 
             var segments: [String] = []
 
-            for segment in input.split(separator: "/", omittingEmptySubsequences: false) {
-                let decoded = WHATWG.URL.PercentEncoding.decode(String(segment))
+            var start = input.startIndex
+            while true {
+                let end = input[start...].firstIndex(of: "/") ?? input.endIndex
+                let decoded = WHATWG.URL.PercentEncoding.decode(String(input[start..<end]))
 
-                if decoded == "." {
-
-                    continue
-                } else if decoded == ".." {
-
+                if decoded == ".." {
                     if !segments.isEmpty {
                         segments.removeLast()
                     }
-                } else if !decoded.isEmpty || segments.isEmpty {
+                } else if decoded != "." && (!decoded.isEmpty || segments.isEmpty) {
                     segments.append(decoded)
                 }
+
+                guard end < input.endIndex else { break }
+                start = input.index(after: end)
             }
 
             self = .list(segments)

@@ -1,0 +1,51 @@
+#if (os(macOS) || os(Linux)) && !DEBUG
+    import Benchmark
+    import Byte
+    import Testing
+    import WHATWG_URL
+
+    extension Allocations {
+        static let address: [Byte] = [Byte](utf8: "https://example.com/a/b?c=d#e")
+        static let path: [Byte] = [Byte](utf8: "a/b/c")
+        static let scheme: [Byte] = [Byte](utf8: "https")
+
+        @Test
+        func `WHATWG.URL.init(ascii:in:) by hand`() {
+            Self.record("WHATWG.URL.init(ascii:in:)", expected: 0) {
+                Benchmark.consume(try? WHATWG.URL(ascii: Self.address, in: .none))
+            }
+        }
+
+        @Test
+        func `WHATWG.URL.Path.init(ascii:in:) by hand`() {
+            Self.record("WHATWG.URL.Path.init(ascii:in:)", expected: 0) {
+                Benchmark.consume(try? WHATWG.URL.Path(ascii: Self.path, in: .list))
+            }
+        }
+
+        @Test
+        func `WHATWG.URL.Scheme.init(ascii:) by hand`() {
+            Self.record("WHATWG.URL.Scheme.init(ascii:)", expected: 0) {
+                Benchmark.consume(try? WHATWG.URL.Scheme(ascii: Self.scheme))
+            }
+        }
+
+        @Test
+        func `WHATWG.URL.Path.append(_:) by hand`() {
+            Self.record("WHATWG.URL.Path.append(_:)", expected: 0) {
+                var path = WHATWG.URL.Path.emptyList
+                path.append("a")
+                Benchmark.consume(path)
+            }
+        }
+
+        @Test
+        func `WHATWG.URL.Search.Params.append(_:_:) by hand`() {
+            Self.record("WHATWG.URL.Search.Params.append(_:_:)", expected: 0) {
+                var parameters = WHATWG.URL.Search.Params()
+                parameters.append("a", "b")
+                Benchmark.consume(parameters)
+            }
+        }
+    }
+#endif

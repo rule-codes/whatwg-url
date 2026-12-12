@@ -16,13 +16,13 @@ extension WHATWG.URL {
                 throw .emptyScheme
             }
 
-            let bytes = [Byte](utf8: String(value))
+            let first = Byte(bitPattern: value.utf8[value.utf8.startIndex])
 
-            guard ASCII.Code(unchecked: bytes[0]).isLetter else {
-                throw .mustStartWithAlpha(Character(UnicodeScalar(bytes[0].bitPattern)))
+            guard ASCII.Code(unchecked: first).isLetter else {
+                throw .mustStartWithAlpha(Character(UnicodeScalar(first.bitPattern)))
             }
 
-            for byte in bytes.dropFirst() {
+            for byte in value.utf8.dropFirst().lazy.map(Byte.init(bitPattern:)) {
                 let isValid =
                     ASCII.Code(unchecked: byte).isAlphanumeric || byte == ASCII.Code.plus.byte
                     || byte == ASCII.Code.hyphen.byte || byte == ASCII.Code.period.byte

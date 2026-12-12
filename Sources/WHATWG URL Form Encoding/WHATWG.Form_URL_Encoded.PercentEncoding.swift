@@ -12,39 +12,73 @@ extension WHATWG.Form_URL_Encoded.PercentEncoding {
         _ string: String,
         space: WHATWG.Form_URL_Encoded.SpaceEncoding = .plus
     ) -> String {
-        var result = ""
-
-        for byte in [Byte](utf8: string) {
-            switch byte {
-
-            case _ where ASCII.Code(unchecked: byte).isAlphanumeric:
-                result.append(Character(UnicodeScalar(byte.bitPattern)))
-
-            case ASCII.Code.asterisk.byte,
-                ASCII.Code.hyphen.byte,
-                ASCII.Code.period.byte,
-                ASCII.Code.underline.byte:
-                result.append(Character(UnicodeScalar(byte.bitPattern)))
-
-            case ASCII.Code.sp.byte:
-                result.append(space == .plus ? "+" : "%20")
-
-            default:
-
-                result.append("%")
-                result.append(hexDigit(byte.bitPattern >> 4))
-                result.append(hexDigit(byte.bitPattern & 0x0F))
-            }
+        let bytes = string.utf8
+        return String(unsafeUninitializedCapacity: encodedCount(bytes, space: space)) { buffer in
+            var offset = 0
+            unsafe encode(bytes, space: space, into: buffer, at: &offset)
+            return offset
         }
-
-        return result
     }
 
-    private static func hexDigit(_ nibble: UInt8) -> Character {
+    static func encodedCount<Bytes: Swift::Sequence<UInt8>>(
+        _ bytes: Bytes,
+        space: WHATWG.Form_URL_Encoded.SpaceEncoding
+    ) -> Int {
+        var count = 0
+        for byte in bytes {
+            if isUnreserved(byte) || (byte == ASCII.SPACE.sp && space == .plus) {
+                count += 1
+            } else {
+                count += 3
+            }
+        }
+        return count
+    }
+
+    static func encode<Bytes: Swift::Sequence<UInt8>>(
+        _ bytes: Bytes,
+        space: WHATWG.Form_URL_Encoded.SpaceEncoding,
+        into buffer: UnsafeMutableBufferPointer<UInt8>,
+        at offset: inout Int
+    ) {
+        for byte in bytes {
+            if isUnreserved(byte) {
+                unsafe buffer[offset] = byte
+                offset += 1
+            } else if byte == ASCII.SPACE.sp && space == .plus {
+                unsafe buffer[offset] = ASCII.Character.Graphic.plusSign
+                offset += 1
+            } else {
+                unsafe buffer[offset] = ASCII.Character.Graphic.percentSign
+                unsafe buffer[offset + 1] = hexDigit(byte >> 4)
+                unsafe buffer[offset + 2] = hexDigit(byte & 0x0F)
+                offset += 3
+            }
+        }
+    }
+
+    private static func isUnreserved(_ byte: UInt8) -> Bool {
+        switch byte {
+        case ASCII.Character.Graphic.asterisk,
+            ASCII.Character.Graphic.hyphen,
+            ASCII.Character.Graphic.period,
+            ASCII.Character.Graphic.underline:
+            return true
+
+        default:
+            return ASCII.Classification.isAlphanumeric(byte)
+        }
+    }
+
+    private static func hexDigit(_ nibble: UInt8) -> UInt8 {
         guard let code = ASCII.Hexadecimal.code(nibble, case: .upper) else {
             preconditionFailure("A nibble below 16 always has a hexadecimal digit")
         }
-        return Character(UnicodeScalar(code.underlying))
+        return code.underlying
+    }
+
+    private static func hexValue(_ byte: UInt8) -> UInt8? {
+        ASCII.Hexadecimal.value(ASCII.Code(byte))
     }
 }
 
@@ -54,44 +88,65 @@ extension WHATWG.Form_URL_Encoded.PercentEncoding {
         _ string: String,
         space: WHATWG.Form_URL_Encoded.SpaceEncoding = .plus
     ) throws(Error) -> String {
-        var bytes: [Byte] = []
+        let bytes = string.utf8
+        var valid = true
+        let decoded = String(unsafeUninitializedCapacity: bytes.count) { buffer in
+            var offset = 0
+            var index = bytes.startIndex
+            while index < bytes.endIndex {
+                let byte = bytes[index]
+                if byte == ASCII.Character.Graphic.plusSign && space == .plus {
+                    unsafe buffer[offset] = ASCII.SPACE.sp
+                    index = bytes.index(after: index)
+                } else if byte == ASCII.Character.Graphic.percentSign {
+                    let first = bytes.index(after: index)
+                    guard first < bytes.endIndex else {
+                        valid = false
+                        return 0
+                    }
+                    let second = bytes.index(after: first)
+                    guard second < bytes.endIndex,
+                        let high = hexValue(bytes[first]),
+                        let low = hexValue(bytes[second])
+                    else {
+                        valid = false
+                        return 0
+                    }
+                    unsafe buffer[offset] = high << 4 | low
+                    index = bytes.index(after: second)
+                } else {
+                    unsafe buffer[offset] = byte
+                    index = bytes.index(after: index)
+                }
+                offset += 1
+            }
+            return offset
+        }
+        guard valid else { throw failure(in: string) }
+        return decoded
+    }
+
+    private static func failure(in string: String) -> Error {
         var index = string.startIndex
-
         while index < string.endIndex {
-            let char = string[index]
-
-            if char == "+" && space == .plus {
-                bytes.append(ASCII.Code.sp.byte)
-                index = string.index(after: index)
-            } else if char == "%" {
-
+            if string[index] == "%" {
                 let nextIndex = string.index(after: index)
-                guard nextIndex < string.endIndex else {
-                    throw .unexpectedEndOfInput
-                }
-
+                guard nextIndex < string.endIndex else { return .unexpectedEndOfInput }
                 let secondIndex = string.index(after: nextIndex)
-                guard secondIndex < string.endIndex else {
-                    throw .unexpectedEndOfInput
-                }
-
+                guard secondIndex < string.endIndex else { return .unexpectedEndOfInput }
                 let hexString = String(string[nextIndex...secondIndex])
-                guard hexString.allSatisfy({ $0.isHexDigit }), let byte = UInt8(hexString, radix: 16) else {
-                    throw .invalidPercentEncoding(
+                guard hexString.allSatisfy({ $0.isHexDigit }), UInt8(hexString, radix: 16) != nil else {
+                    return .invalidPercentEncoding(
                         position: string.distance(from: string.startIndex, to: index),
                         found: "%" + hexString
                     )
                 }
-
-                bytes.append(Byte(bitPattern: byte))
                 index = string.index(after: secondIndex)
             } else {
-                bytes.append(contentsOf: [Byte](utf8: String(char)))
                 index = string.index(after: index)
             }
         }
-
-        return String(decoding: bytes, as: UTF8.self)
+        return .unexpectedEndOfInput
     }
 
     public static func decodeOrNil(
@@ -112,31 +167,35 @@ extension WHATWG.Form_URL_Encoded.PercentEncoding {
         keepingInvalidEscapes string: String,
         space: WHATWG.Form_URL_Encoded.SpaceEncoding = .plus
     ) -> String {
-        let input = [Byte](utf8: string)
-        var bytes: [Byte] = []
-        bytes.reserveCapacity(input.count)
-        var index = 0
+        decode(keepingInvalidEscapes: string.utf8[...], space: space)
+    }
 
-        while index < input.count {
-            let byte = input[index]
-
-            if byte == ASCII.Code.plusSign.byte && space == .plus {
-                bytes.append(ASCII.Code.sp.byte)
-                index += 1
-            } else if byte == ASCII.Code.percentSign.byte,
-                index + 2 < input.count,
-                ASCII.Code(unchecked: input[index + 1]).isHexDigit,
-                ASCII.Code(unchecked: input[index + 2]).isHexDigit,
-                let decoded = UInt8(String(decoding: Array(input[(index + 1)...(index + 2)]), as: UTF8.self), radix: 16)
-            {
-                bytes.append(Byte(bitPattern: decoded))
-                index += 3
-            } else {
-                bytes.append(byte)
-                index += 1
+    static func decode(
+        keepingInvalidEscapes bytes: Substring.UTF8View,
+        space: WHATWG.Form_URL_Encoded.SpaceEncoding
+    ) -> String {
+        String(unsafeUninitializedCapacity: bytes.count) { buffer in
+            var offset = 0
+            var index = bytes.startIndex
+            while index < bytes.endIndex {
+                let byte = bytes[index]
+                index = bytes.index(after: index)
+                if byte == ASCII.Character.Graphic.plusSign && space == .plus {
+                    unsafe buffer[offset] = ASCII.SPACE.sp
+                } else if byte == ASCII.Character.Graphic.percentSign,
+                    index < bytes.endIndex,
+                    bytes.index(after: index) < bytes.endIndex,
+                    let high = hexValue(bytes[index]),
+                    let low = hexValue(bytes[bytes.index(after: index)])
+                {
+                    unsafe buffer[offset] = high << 4 | low
+                    index = bytes.index(index, offsetBy: 2)
+                } else {
+                    unsafe buffer[offset] = byte
+                }
+                offset += 1
             }
+            return offset
         }
-
-        return String(decoding: bytes, as: UTF8.self)
     }
 }

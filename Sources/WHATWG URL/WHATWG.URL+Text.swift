@@ -67,7 +67,7 @@ extension WHATWG.URL {
             endIndex -= 1
         }
 
-        let trimmed = Array(array[startIndex..<endIndex])
+        let trimmed = startIndex == 0 && endIndex == array.count ? array : Array(array[startIndex..<endIndex])
 
         guard !trimmed.isEmpty else {
 

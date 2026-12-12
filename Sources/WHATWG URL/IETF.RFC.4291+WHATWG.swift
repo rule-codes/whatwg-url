@@ -5,14 +5,14 @@ import IETF_RFC_791
 extension IETF.RFC.`4291`.IPv6.Address {
 
     public init?(whatwgString: String) {
-        var input = whatwgString
+        var input = whatwgString[...]
 
         if input.hasPrefix("[") && input.hasSuffix("]") {
-            input = String(input.dropFirst().dropLast())
+            input = input.dropFirst().dropLast()
         }
 
         if let percentIndex = input.firstIndex(of: "%") {
-            input = String(input[..<percentIndex])
+            input = input[..<percentIndex]
         }
 
         guard let addr = Self.parseRFC4291(input) else {
@@ -22,7 +22,7 @@ extension IETF.RFC.`4291`.IPv6.Address {
         self = addr
     }
 
-    private static func parseRFC4291(_ string: String) -> Self? {
+    private static func parseRFC4291(_ string: Substring) -> Self? {
 
         if let colonIndex = string.lastIndex(of: ":"),
             string[string.index(after: colonIndex)...].contains(".")
@@ -30,117 +30,117 @@ extension IETF.RFC.`4291`.IPv6.Address {
             return parseIPv4Embedded(string)
         }
 
-        let parts = string.split(separator: ":", omittingEmptySubsequences: false)
+        var pieces = InlineArray<8, UInt16>(repeating: 0)
+        var count = 0
+        var compression: Int?
+        var skipEmpty = false
+        var start = string.startIndex
 
-        let compressionIndex = parts.firstIndex(where: { $0.isEmpty })
+        while true {
+            let end = string[start...].firstIndex(of: ":") ?? string.endIndex
+            let part = string[start..<end]
 
-        var pieces: [UInt16] = []
-        var beforeCompression: [UInt16] = []
-        var afterCompression: [UInt16] = []
-
-        if let compIdx = compressionIndex {
-
-            for part in parts[0..<compIdx] {
-                guard let piece = UInt16(part, radix: 16), part.count <= 4 else {
-                    return nil
-                }
-                beforeCompression.append(piece)
-            }
-
-            var skipEmpty = true
-            for part in parts[(compIdx + 1)...] {
-                if part.isEmpty && skipEmpty {
-                    continue
-                }
+            if part.isEmpty && compression == nil {
+                compression = count
+                skipEmpty = true
+            } else if part.isEmpty && skipEmpty {
+            } else {
                 skipEmpty = false
-
-                guard !part.isEmpty else { return nil }
-                guard let piece = UInt16(part, radix: 16), part.count <= 4 else {
+                guard !part.isEmpty, count < 8, let piece = UInt16(part, radix: 16), part.count <= 4 else {
                     return nil
                 }
-                afterCompression.append(piece)
+                pieces[count] = piece
+                count += 1
             }
 
-            let totalPieces = beforeCompression.count + afterCompression.count
-            guard totalPieces < 8 else { return nil }
-
-            let zerosCount = 8 - totalPieces
-            pieces = beforeCompression + Array(repeating: 0, count: zerosCount) + afterCompression
-
-        } else {
-
-            guard parts.count == 8 else { return nil }
-
-            for part in parts {
-                guard let piece = UInt16(part, radix: 16), part.count <= 4 else {
-                    return nil
-                }
-                pieces.append(piece)
-            }
+            guard end < string.endIndex else { break }
+            start = string.index(after: end)
         }
 
-        guard pieces.count == 8 else { return nil }
+        guard let compression else {
+            return count == 8 ? Self(pieces) : nil
+        }
 
-        return Self(
-            pieces[0],
-            pieces[1],
-            pieces[2],
-            pieces[3],
-            pieces[4],
-            pieces[5],
-            pieces[6],
-            pieces[7]
-        )
+        guard count < 8 else { return nil }
+
+        let zerosCount = 8 - count
+        var index = 7
+        while index >= compression + zerosCount {
+            pieces[index] = pieces[index - zerosCount]
+            index -= 1
+        }
+        while index >= compression {
+            pieces[index] = 0
+            index -= 1
+        }
+
+        return Self(pieces)
     }
 
-    private static func parseIPv4Embedded(_ string: String) -> Self? {
+    private static func parseIPv4Embedded(_ string: Substring) -> Self? {
         guard let lastColon = string.lastIndex(of: ":") else {
             return nil
         }
 
-        let ipv6Part = String(string[..<lastColon])
-        let ipv4Part = String(string[string.index(after: lastColon)...])
+        let ipv6Part = string[..<lastColon]
 
-        guard let ipv4 = IETF.RFC.`791`.IPv4.Address(whatwgString: ipv4Part) else {
+        guard let ipv4 = IETF.RFC.`791`.IPv4.Address.whatwg(string[string.index(after: lastColon)...]) else {
             return nil
         }
 
-        let parts = ipv6Part.split(separator: ":", omittingEmptySubsequences: false)
+        var nonEmptyParts = 0
+        var start = ipv6Part.startIndex
+        while true {
+            let end = ipv6Part[start...].firstIndex(of: ":") ?? ipv6Part.endIndex
+            if start < end {
+                nonEmptyParts += 1
+            }
+            guard end < ipv6Part.endIndex else { break }
+            start = ipv6Part.index(after: end)
+        }
 
-        var pieces: [UInt16] = []
+        var pieces = InlineArray<8, UInt16>(repeating: 0)
+        var count = 0
         var compressionSeen = false
+        start = ipv6Part.startIndex
 
-        for part in parts {
+        while true {
+            let end = ipv6Part[start...].firstIndex(of: ":") ?? ipv6Part.endIndex
+            let part = ipv6Part[start..<end]
+
             if part.isEmpty {
                 if !compressionSeen {
 
                     compressionSeen = true
-                    let remainingParts = parts.dropFirst(pieces.count + 1).filter { !$0.isEmpty }
-                        .count
-                    let zerosCount = 6 - pieces.count - remainingParts
+                    let zerosCount = 6 - count - (nonEmptyParts - count)
                     if zerosCount > 0 {
-                        pieces.append(contentsOf: Array(repeating: 0, count: zerosCount))
+                        count += zerosCount
                     }
                 }
 
             } else {
-                guard let piece = UInt16(part, radix: 16), part.count <= 4 else {
+                guard count < 6, let piece = UInt16(part, radix: 16), part.count <= 4 else {
                     return nil
                 }
-                pieces.append(piece)
+                pieces[count] = piece
+                count += 1
             }
+
+            guard end < ipv6Part.endIndex else { break }
+            start = ipv6Part.index(after: end)
         }
 
-        guard pieces.count == 6 else { return nil }
+        guard count == 6 else { return nil }
 
         let octets = ipv4.octets
-        let piece6 = UInt16(octets.0.bitPattern) << 8 | UInt16(octets.1.bitPattern)
-        let piece7 = UInt16(octets.2.bitPattern) << 8 | UInt16(octets.3.bitPattern)
+        pieces[6] = UInt16(octets.0.bitPattern) << 8 | UInt16(octets.1.bitPattern)
+        pieces[7] = UInt16(octets.2.bitPattern) << 8 | UInt16(octets.3.bitPattern)
 
-        pieces.append(piece6)
-        pieces.append(piece7)
+        return Self(pieces)
+    }
 
-        return Self(
+    private init(_ pieces: InlineArray<8, UInt16>) {
+        self.init(
             pieces[0],
             pieces[1],
             pieces[2],

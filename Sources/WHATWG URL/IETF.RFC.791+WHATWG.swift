@@ -3,39 +3,45 @@ public import IETF_RFC_791
 extension IETF.RFC.`791`.IPv4.Address {
 
     public init?(whatwgString: String) {
-        let parts = whatwgString.split(separator: ".")
-
-        guard !parts.isEmpty && parts.count <= 4 else {
+        guard let address = Self.whatwg(whatwgString[...]) else {
             return nil
         }
-
-        var numbers: [UInt32] = []
-        for part in parts {
-            guard let num = Self.parseWHATWGNumber(String(part)) else {
-                return nil
-            }
-            numbers.append(num)
-        }
-
-        guard let address = Self.constructFromWHATWGNumbers(numbers) else {
-            return nil
-        }
-
         self = address
     }
 
-    private static func parseWHATWGNumber(_ string: String) -> UInt32? {
-        guard !string.isEmpty else { return nil }
+    static func whatwg(_ string: Substring) -> Self? {
+        var numbers = InlineArray<4, UInt32>(repeating: 0)
+        var count = 0
+        var start = string.startIndex
 
-        let chars = Array(string)
-
-        if chars.count > 2 && chars[0] == "0" && (chars[1] == "x" || chars[1] == "X") {
-            let hex = String(chars[2...])
-            return UInt32(hex, radix: 16)
+        while start < string.endIndex {
+            let end = string[start...].firstIndex(of: ".") ?? string.endIndex
+            if start < end {
+                guard count < 4, let number = parseWHATWGNumber(string[start..<end]) else {
+                    return nil
+                }
+                numbers[count] = number
+                count += 1
+            }
+            guard end < string.endIndex else { break }
+            start = string.index(after: end)
         }
 
-        if chars.count > 1 && chars[0] == "0" {
-            let octal = String(chars[1...])
+        return constructFromWHATWGNumbers(numbers, count: count)
+    }
+
+    private static func parseWHATWGNumber(_ string: Substring) -> UInt32? {
+        guard !string.isEmpty else { return nil }
+
+        let first = string.startIndex
+        let second = string.index(after: first)
+
+        if string.count > 2 && string[first] == "0" && (string[second] == "x" || string[second] == "X") {
+            return UInt32(string[string.index(after: second)...], radix: 16)
+        }
+
+        if string.count > 1 && string[first] == "0" {
+            let octal = string[second...]
             guard octal.allSatisfy({ $0 >= "0" && $0 <= "7" }) else {
                 return nil
             }
@@ -45,15 +51,15 @@ extension IETF.RFC.`791`.IPv4.Address {
         return UInt32(string, radix: 10)
     }
 
-    private static func constructFromWHATWGNumbers(_ numbers: [UInt32]) -> Self? {
+    private static func constructFromWHATWGNumbers(_ numbers: InlineArray<4, UInt32>, count: Int) -> Self? {
 
-        for value in numbers.dropLast() {
-            guard value < 256 else { return nil }
+        for index in 0..<max(count - 1, 0) {
+            guard numbers[index] < 256 else { return nil }
         }
 
         var address: UInt32 = 0
 
-        switch numbers.count {
+        switch count {
         case 1:
             address = numbers[0]
 

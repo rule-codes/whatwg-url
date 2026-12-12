@@ -98,6 +98,7 @@ extension WHATWG.URL.Path {
                 }
             }
 
+            self = .list([])
             segments.removeLast()
             self = .list(segments)
             return true
@@ -111,6 +112,7 @@ extension WHATWG.URL.Path {
             break
 
         case .list(var segments):
+            self = .list([])
             segments.append(segment)
             self = .list(segments)
         }

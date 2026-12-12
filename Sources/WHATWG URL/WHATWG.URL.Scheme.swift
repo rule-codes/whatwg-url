@@ -41,33 +41,45 @@ extension WHATWG.URL.Scheme {
 
     public init<Bytes: Swift::Collection>(ascii bytes: Bytes) throws(Error)
     where Bytes.Element == Byte {
-        guard let first = bytes.first else {
-            throw .emptyScheme
+        let parsed = bytes.withContiguousStorageIfAvailable { buffer in
+            unsafe Self.parse(ascii: buffer)
+        }
+        if let parsed {
+            self = try parsed.get()
+        } else {
+            self = try [Byte](bytes).withUnsafeBufferPointer { buffer in
+                unsafe Self.parse(ascii: buffer)
+            }.get()
+        }
+    }
+
+    private static func parse(ascii bytes: UnsafeBufferPointer<Byte>) -> Result<Self, Error> {
+        guard let first = unsafe bytes.first else {
+            return .failure(.emptyScheme)
         }
 
         guard ASCII.Code(unchecked: first).isLetter else {
-            throw .mustStartWithAlpha(Character(UnicodeScalar(first.bitPattern)))
+            return .failure(.mustStartWithAlpha(Character(UnicodeScalar(first.bitPattern))))
         }
 
-        for byte in bytes.dropFirst() {
+        for index in 1..<bytes.count {
+            let byte = unsafe bytes[index]
             let isValid =
                 ASCII.Code(unchecked: byte).isAlphanumeric || byte == ASCII.Code.plus.byte
                 || byte == ASCII.Code.hyphen.byte || byte == ASCII.Code.period.byte
 
             guard isValid else {
-                throw .invalidCharacter(Character(UnicodeScalar(byte.bitPattern)))
+                return .failure(.invalidCharacter(Character(UnicodeScalar(byte.bitPattern))))
             }
         }
 
         let value = String(unsafeUninitializedCapacity: bytes.count) { buffer in
-            var offset = 0
-            for byte in bytes {
-                unsafe buffer[offset] = ASCII.Code(unchecked: byte).lowercased().underlying
-                offset += 1
+            for index in 0..<bytes.count {
+                unsafe buffer[index] = ASCII.Code(unchecked: bytes[index]).lowercased().underlying
             }
-            return offset
+            return bytes.count
         }
-        self.init(__unchecked: (), value: value)
+        return .success(Self(__unchecked: (), value: value))
     }
 }
 

@@ -44,13 +44,12 @@ extension WHATWG.URL.Scheme {
         let parsed = bytes.withContiguousStorageIfAvailable { buffer in
             unsafe Self.parse(ascii: buffer)
         }
-        if let parsed {
-            self = try parsed.get()
-        } else {
-            self = try [Byte](bytes).withUnsafeBufferPointer { buffer in
+        let result =
+            parsed
+            ?? [Byte](bytes).withUnsafeBufferPointer { buffer in
                 unsafe Self.parse(ascii: buffer)
-            }.get()
-        }
+            }
+        self = try result.get()
     }
 
     private static func parse(ascii bytes: UnsafeBufferPointer<Byte>) -> Result<Self, WHATWG.URL.Scheme.Error> {
@@ -74,7 +73,7 @@ extension WHATWG.URL.Scheme {
         }
 
         let value = String(unsafeUninitializedCapacity: bytes.count) { buffer in
-            for index in 0..<bytes.count {
+            for index in bytes.indices {
                 unsafe buffer[index] = ASCII.Code(unchecked: bytes[index]).lowercased().underlying
             }
             return bytes.count

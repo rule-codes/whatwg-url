@@ -78,7 +78,8 @@ extension WHATWG.Form_URL_Encoded.PercentEncoding {
     }
 
     private static func hexValue(_ byte: UInt8) -> UInt8? {
-        ASCII.Hexadecimal.value(ASCII.Code(byte))
+        guard ASCII.Classification.isHexDigit(byte) else { return nil }
+        return ASCII.Hexadecimal.value(ASCII.Code(unchecked: Byte(bitPattern: byte)))
     }
 }
 

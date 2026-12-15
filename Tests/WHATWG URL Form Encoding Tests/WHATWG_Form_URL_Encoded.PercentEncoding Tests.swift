@@ -62,4 +62,14 @@ struct `WHATWG.Form_URL_Encoded.PercentEncoding Tests` {
                 == "%21%40%23%24%5E%26%28%29%2B%3D%7B%7D%5B%5D%7C%5C%3A%3B%22%27%3C%3E%3F%2C%2F%7E"
         )
     }
+
+    @Test
+    func `a percent escape followed by a non-ASCII octet is invalid`() {
+        #expect(throws: (any Swift.Error).self) {
+            try WHATWG.Form_URL_Encoded.PercentEncoding.decode("%\u{FF}1")
+        }
+        #expect(throws: (any Swift.Error).self) {
+            try WHATWG.Form_URL_Encoded.PercentEncoding.decode("%1\u{80}")
+        }
+    }
 }

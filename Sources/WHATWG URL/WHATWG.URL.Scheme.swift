@@ -18,13 +18,13 @@ extension WHATWG.URL {
 
             let first = Byte(bitPattern: value.utf8[value.utf8.startIndex])
 
-            guard ASCII.Code(unchecked: first).isLetter else {
+            guard ASCII.Classification.isLetter(first.bitPattern) else {
                 throw .mustStartWithAlpha(Character(UnicodeScalar(first.bitPattern)))
             }
 
             for byte in value.utf8.dropFirst().lazy.map(Byte.init(bitPattern:)) {
                 let isValid =
-                    ASCII.Code(unchecked: byte).isAlphanumeric || byte == ASCII.Code.plus.byte
+                    ASCII.Classification.isAlphanumeric(byte.bitPattern) || byte == ASCII.Code.plus.byte
                     || byte == ASCII.Code.hyphen.byte || byte == ASCII.Code.period.byte
 
                 guard isValid else {
@@ -57,14 +57,14 @@ extension WHATWG.URL.Scheme {
             return .failure(.emptyScheme)
         }
 
-        guard ASCII.Code(unchecked: first).isLetter else {
+        guard ASCII.Classification.isLetter(first.bitPattern) else {
             return .failure(.mustStartWithAlpha(Character(UnicodeScalar(first.bitPattern))))
         }
 
         for index in 1..<bytes.count {
             let byte = unsafe bytes[index]
             let isValid =
-                ASCII.Code(unchecked: byte).isAlphanumeric || byte == ASCII.Code.plus.byte
+                ASCII.Classification.isAlphanumeric(byte.bitPattern) || byte == ASCII.Code.plus.byte
                 || byte == ASCII.Code.hyphen.byte || byte == ASCII.Code.period.byte
 
             guard isValid else {

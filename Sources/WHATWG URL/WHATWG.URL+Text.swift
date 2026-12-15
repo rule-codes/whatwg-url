@@ -85,7 +85,7 @@ extension WHATWG.URL {
 
             switch state {
             case .schemeStart:
-                if let ch = c, ASCII.Code(unchecked: ch).isLetter {
+                if let ch = c, ASCII.Classification.isLetter(ch.bitPattern) {
                     buffer.append(Character(UnicodeScalar(ch.bitPattern)).lowercased())
                     state = .scheme
                 } else if context.base != nil {
@@ -97,7 +97,7 @@ extension WHATWG.URL {
 
             case .scheme:
                 if let ch = c,
-                    ASCII.Code(unchecked: ch).isAlphanumeric || ch == ASCII.Code.plus.byte
+                    ASCII.Classification.isAlphanumeric(ch.bitPattern) || ch == ASCII.Code.plus.byte
                         || ch == ASCII.Code.hyphen.byte || ch == ASCII.Code.period.byte
                 {
                     buffer.append(Character(UnicodeScalar(ch.bitPattern)).lowercased())
@@ -254,7 +254,7 @@ extension WHATWG.URL {
                 }
 
             case .port:
-                if let ch = c, ASCII.Code(unchecked: ch).isDigit {
+                if let ch = c, ASCII.Classification.isDigit(ch.bitPattern) {
                     buffer.append(Character(UnicodeScalar(ch.bitPattern)))
                 } else {
                     if !buffer.isEmpty {

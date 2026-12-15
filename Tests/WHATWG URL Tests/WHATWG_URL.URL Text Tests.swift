@@ -158,4 +158,10 @@ extension `WHATWG.URL Tests`.Text {
         #expect(WHATWG.URL(parsing: "foo://host")?.description == "foo://host")
         #expect(WHATWG.URL(parsing: "foo://host?q#f")?.description == "foo://host?q#f")
     }
+
+    @Test
+    func `a scheme with a non-ASCII octet is rejected`() {
+        #expect(throws: (any Swift.Error).self) { try WHATWG.URL.Scheme("\u{FF}http") }
+        #expect(throws: (any Swift.Error).self) { try WHATWG.URL.Scheme("ht\u{80}tp") }
+    }
 }

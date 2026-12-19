@@ -1,5 +1,6 @@
 import ASCII
 public import Byte
+import IETF_RFC_3986
 
 extension WHATWG.URL: CustomStringConvertible {
 
@@ -21,7 +22,7 @@ extension WHATWG.URL: CustomStringConvertible {
             output += host.description
 
             if let port, Scheme.defaultPort(for: scheme) != port {
-                output += ":" + String(port)
+                output += ":" + String(port.value)
             }
         }
 
@@ -258,10 +259,11 @@ extension WHATWG.URL {
                     buffer.append(Character(UnicodeScalar(ch.bitPattern)))
                 } else {
                     if !buffer.isEmpty {
-                        guard let port = UInt16(buffer) else {
+                        guard let value = UInt16(buffer) else {
                             throw .invalidPort(buffer)
                         }
 
+                        let port = IETF.RFC.`3986`.URI.Port(value)
                         guard let portScheme = url.scheme else {
                             preconditionFailure("A URL has a scheme by the time its port is parsed")
                         }

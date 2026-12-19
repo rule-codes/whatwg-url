@@ -1,4 +1,5 @@
 import Byte
+import IETF_RFC_3986
 import IETF_RFC_791
 import Testing
 

@@ -1,5 +1,6 @@
 import ASCII
 public import Byte
+public import IETF_RFC_3986
 
 extension WHATWG.URL {
 
@@ -84,7 +85,7 @@ extension WHATWG.URL.Scheme {
 
 extension WHATWG.URL.Scheme {
 
-    private static let specialSchemes: [String: UInt16?] = [
+    private static let specialSchemes: [String: IETF.RFC.`3986`.URI.Port?] = [
         "ftp": 21,
         "file": nil,
         "http": 80,
@@ -97,7 +98,7 @@ extension WHATWG.URL.Scheme {
         specialSchemes.keys.contains(scheme.value)
     }
 
-    public static func defaultPort(for scheme: Self) -> UInt16? {
+    public static func defaultPort(for scheme: Self) -> IETF.RFC.`3986`.URI.Port? {
 
         specialSchemes[scheme.value].flatMap { $0 }
     }

@@ -1,3 +1,4 @@
+public import IETF_RFC_3986
 import WHATWG_URL_Form_Encoding
 
 extension WHATWG {
@@ -11,9 +12,7 @@ extension WHATWG {
 
         public var host: Host?
 
-        // swift-linter:disable:next raw concept
-        // REASON: The URL Standard defines a URL's port as null or a 16-bit unsigned integer, a field of its own URL record; looked at RFC_3986.URI.Port, RFC 3986's component, from a package swift-whatwg-url doesn't depend on.
-        public var port: UInt16?
+        public var port: IETF.RFC.`3986`.URI.Port?
 
         public var path: Path
 
@@ -26,9 +25,7 @@ extension WHATWG {
             username: String = "",
             password: String = "",
             host: Host? = nil,
-            // swift-linter:disable:next raw concept
-            // REASON: The URL Standard defines a URL's port as null or a 16-bit unsigned integer, a field of its own URL record; looked at RFC_3986.URI.Port, RFC 3986's component, from a package swift-whatwg-url doesn't depend on.
-            port: UInt16? = nil,
+            port: IETF.RFC.`3986`.URI.Port? = nil,
             path: Path = .emptyList,
             query: String? = nil,
             fragment: String? = nil
@@ -103,7 +100,7 @@ extension WHATWG.URL {
         }
 
         if let port, Scheme.defaultPort(for: scheme) != port {
-            output += ":" + String(port)
+            output += ":" + String(port.value)
         }
 
         return output

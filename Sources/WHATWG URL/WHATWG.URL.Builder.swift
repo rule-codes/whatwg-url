@@ -1,3 +1,5 @@
+import IETF_RFC_3986
+
 extension WHATWG.URL {
 
     struct Builder {
@@ -5,7 +7,7 @@ extension WHATWG.URL {
         var username: String = ""
         var password: String = ""
         var host: Host?
-        var port: UInt16?
+        var port: IETF.RFC.`3986`.URI.Port?
         var path: Path = .list([])
         var query: String?
         var fragment: String?

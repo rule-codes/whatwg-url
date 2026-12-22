@@ -1,6 +1,6 @@
 extension WHATWG.URL {
 
-    @frozen public struct Href: Hashable, Sendable {
+    @frozen public struct Href: Hashable {
 
         public let value: String
 

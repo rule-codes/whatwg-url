@@ -165,4 +165,49 @@ extension `WHATWG.URL Tests`.Text {
         #expect(throws: (any Swift.Error).self) { try WHATWG.URL.Scheme("\u{FF}http") }
         #expect(throws: (any Swift.Error).self) { try WHATWG.URL.Scheme("ht\u{80}tp") }
     }
+
+    @Test
+    func `credentials are percent-encoded`() throws {
+        let url = try WHATWG.URL("https://a b:p|q@example.com/")
+        #expect(url.username == "a%20b")
+        #expect(url.password == "p%7Cq")
+    }
+
+    @Test
+    func `an escaped multibyte character is decoded and a byte that is not UTF-8 stays escaped`() throws {
+        #expect(try WHATWG.URL("https://example.com/%C3%A9").path == .list(["é"]))
+        #expect(try WHATWG.URL("https://example.com/%ff").path == .list(["%FF"]))
+    }
+
+    @Test
+    func `an address without a scheme or a base is rejected with its text`() {
+        #expect(throws: WHATWG.URL.Error.invalidScheme("1abc")) { try WHATWG.URL("1abc") }
+    }
+
+    @Test
+    func `a scheme is read from bytes that are not contiguous`() throws {
+        let bytes = [Byte](utf8: "Git+SSH-v1.0")
+        let scheme = try WHATWG.URL.Scheme(ascii: AnyCollection(bytes))
+        #expect(scheme.value == "git+ssh-v1.0")
+    }
+
+    @Test
+    func `an empty segment does not open a path read from bytes twice`() throws {
+        let path = try WHATWG.URL.Path(ascii: [Byte](utf8: "/a//b"), in: .list)
+        #expect(path == .list(["", "a", "b"]))
+    }
+
+    @Test
+    func `a file path keeps a drive letter written with a vertical line`() {
+        var path = WHATWG.URL.Path.list(["C|"])
+        let shortened = path.shorten(scheme: .file)
+        #expect(!shortened)
+    }
+
+    @Test
+    func `a reference and an href are written as their text`() throws {
+        #expect(String(describing: WHATWG.URL.Reference("../a")) == "../a")
+        let href = try WHATWG.URL.Href("https://example.com/a")
+        #expect(String(describing: href) == "https://example.com/a")
+    }
 }

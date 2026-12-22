@@ -1,6 +1,6 @@
 extension WHATWG.URL.Host {
 
-    @frozen public struct Context: Sendable {
+    @frozen public struct Context {
         public let kind: Kind
 
         public init(_ kind: Kind) {
@@ -15,3 +15,6 @@ extension WHATWG.URL.Host.Context {
 
     public static let nonSpecial = WHATWG.URL.Host.Context(.nonSpecial)
 }
+
+extension WHATWG.URL.Host.Context: Swift.Equatable {}
+extension WHATWG.URL.Host.Context: Swift.Hashable {}

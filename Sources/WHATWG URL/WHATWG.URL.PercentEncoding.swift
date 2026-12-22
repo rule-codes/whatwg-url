@@ -1,5 +1,6 @@
 import ASCII
 import Byte
+import WHATWG_URL_Form_Encoding
 
 extension WHATWG.URL {
 
@@ -10,11 +11,7 @@ extension WHATWG.URL.PercentEncoding {
 
     @inline(always)
     private static func hexDigit(_ nibble: UInt8) -> String {
-
-        guard let code = ASCII.Hexadecimal.code(nibble & 0x0F, case: .upper) else {
-            preconditionFailure("A masked nibble always has a hexadecimal digit")
-        }
-        return String(Character(UnicodeScalar(code.underlying)))
+        String(Character(UnicodeScalar(WHATWG.Form_URL_Encoded.PercentEncoding.hexDigit(nibble & 0x0F))))
     }
 }
 

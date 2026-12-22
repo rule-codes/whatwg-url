@@ -7,7 +7,7 @@ extension WHATWG.Form_URL_Encoded {
         private var rest: Substring.UTF8View
 
         public init(_ input: String) {
-            rest = input.utf8[...]
+            rest = Substring(input).utf8
         }
     }
 }

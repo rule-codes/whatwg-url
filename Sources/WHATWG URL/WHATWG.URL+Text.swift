@@ -241,11 +241,8 @@ extension WHATWG.URL {
                     pointer += 1
                 }
 
-                guard let hostScheme = url.scheme else {
-                    preconditionFailure("A URL has a scheme by the time its host is parsed")
-                }
                 let hostContext: Host.Context =
-                    Scheme.isSpecial(hostScheme) ? .special : .nonSpecial
+                    url.scheme.map(Scheme.isSpecial) == true ? .special : .nonSpecial
                 do throws(Host.Error) {
                     url.host = try Host(ascii: [Byte](utf8: buffer), in: hostContext)
                 } catch {
@@ -270,11 +267,7 @@ extension WHATWG.URL {
                         }
 
                         let port = IETF.RFC.`3986`.URI.Port(value)
-                        guard let portScheme = url.scheme else {
-                            preconditionFailure("A URL has a scheme by the time its port is parsed")
-                        }
-                        let defaultPort = Scheme.defaultPort(for: portScheme)
-                        if port != defaultPort {
+                        if port != url.scheme.flatMap(Scheme.defaultPort) {
                             url.port = port
                         }
                         buffer = ""

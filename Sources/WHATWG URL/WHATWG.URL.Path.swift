@@ -2,7 +2,7 @@ public import Byte
 
 extension WHATWG.URL {
 
-    @frozen public enum Path: Hashable, Sendable {
+    @frozen public enum Path: Hashable {
 
         case opaque(String)
 
@@ -66,20 +66,6 @@ extension WHATWG.URL.Path {
 
     public static var emptyList: Self {
         .list([])
-    }
-
-    public static var emptyOpaque: Self {
-        .opaque("")
-    }
-
-    public var isEmpty: Bool {
-        switch self {
-        case .opaque(let segment):
-            return segment.isEmpty
-
-        case .list(let segments):
-            return segments.isEmpty
-        }
     }
 
     @discardableResult

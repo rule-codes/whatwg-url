@@ -4,7 +4,7 @@ public import IETF_RFC_3986
 
 extension WHATWG.URL {
 
-    @frozen public struct Scheme: Hashable, Sendable {
+    @frozen public struct Scheme: Hashable {
 
         public let value: String
 

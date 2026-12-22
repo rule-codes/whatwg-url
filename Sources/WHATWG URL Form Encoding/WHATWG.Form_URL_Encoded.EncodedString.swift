@@ -2,7 +2,7 @@ public import Byte
 
 extension WHATWG.Form_URL_Encoded {
 
-    @frozen public struct EncodedString: Hashable, Sendable, CustomStringConvertible {
+    @frozen public struct EncodedString: Hashable, CustomStringConvertible {
 
         public let rawValue: String
 
@@ -34,13 +34,5 @@ extension WHATWG.Form_URL_Encoded.EncodedString {
 
     public var description: String {
         rawValue
-    }
-}
-
-extension WHATWG.Form_URL_Encoded.EncodedString: ExpressibleByStringLiteral {
-
-    public init(stringLiteral value: String) {
-
-        self.init(__unchecked: value)
     }
 }

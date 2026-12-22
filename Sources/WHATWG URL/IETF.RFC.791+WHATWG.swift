@@ -3,7 +3,7 @@ public import IETF_RFC_791
 extension IETF.RFC.`791`.IPv4.Address {
 
     public init?(whatwgString: String) {
-        guard let address = Self.whatwg(whatwgString[...]) else {
+        guard let address = Self.whatwg(Substring(whatwgString)) else {
             return nil
         }
         self = address

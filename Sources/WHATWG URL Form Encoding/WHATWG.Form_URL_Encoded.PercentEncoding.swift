@@ -70,11 +70,9 @@ extension WHATWG.Form_URL_Encoded.PercentEncoding {
         }
     }
 
-    private static func hexDigit(_ nibble: UInt8) -> UInt8 {
-        guard let code = ASCII.Hexadecimal.code(nibble, case: .upper) else {
-            preconditionFailure("A nibble below 16 always has a hexadecimal digit")
-        }
-        return code.underlying
+    package static func hexDigit(_ nibble: UInt8) -> UInt8 {
+        let digits = "0123456789ABCDEF".utf8
+        return digits[digits.index(digits.startIndex, offsetBy: Int(nibble))]
     }
 
     private static func hexValue(_ byte: UInt8) -> UInt8? {
@@ -149,17 +147,6 @@ extension WHATWG.Form_URL_Encoded.PercentEncoding {
         }
         return .unexpectedEndOfInput
     }
-
-    public static func decodeOrNil(
-        _ string: String,
-        space: WHATWG.Form_URL_Encoded.SpaceEncoding = .plus
-    ) -> String? {
-        do throws(Error) {
-            return try decode(string, space: space)
-        } catch {
-            return nil
-        }
-    }
 }
 
 extension WHATWG.Form_URL_Encoded.PercentEncoding {
@@ -168,7 +155,7 @@ extension WHATWG.Form_URL_Encoded.PercentEncoding {
         keepingInvalidEscapes string: String,
         space: WHATWG.Form_URL_Encoded.SpaceEncoding = .plus
     ) -> String {
-        decode(keepingInvalidEscapes: string.utf8[...], space: space)
+        decode(keepingInvalidEscapes: Substring(string).utf8, space: space)
     }
 
     static func decode(

@@ -5,7 +5,7 @@ import IETF_RFC_791
 extension IETF.RFC.`4291`.IPv6.Address {
 
     public init?(whatwgString: String) {
-        var input = whatwgString[...]
+        var input = Substring(whatwgString)
 
         if input.hasPrefix("[") && input.hasSuffix("]") {
             input = input.dropFirst().dropLast()

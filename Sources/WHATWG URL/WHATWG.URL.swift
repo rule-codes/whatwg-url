@@ -2,7 +2,7 @@ public import IETF_RFC_3986
 import WHATWG_URL_Form_Encoding
 
 extension WHATWG {
-    @frozen public struct URL: Hashable, Sendable {
+    @frozen public struct URL: Hashable {
 
         public var scheme: Scheme
 
@@ -46,25 +46,6 @@ extension WHATWG.URL {
 
     public var isSpecial: Bool {
         Scheme.isSpecial(scheme)
-    }
-
-    public var hasOpaquePath: Bool {
-        if case .opaque = path {
-            return true
-        }
-        return false
-    }
-
-    public var includesCredentials: Bool {
-        return !username.isEmpty || !password.isEmpty
-    }
-
-    public var cannotHaveUsernamePasswordPort: Bool {
-
-        if host == nil || host == .empty {
-            return true
-        }
-        return scheme.value == "file"
     }
 
     public var searchParams: Search.Params {

@@ -73,3 +73,11 @@ struct `WHATWG.Form_URL_Encoded.PercentEncoding Tests` {
         }
     }
 }
+
+extension `WHATWG.Form_URL_Encoded.PercentEncoding Tests` {
+    @Test
+    func `decoding that keeps invalid escapes decodes the valid ones`() {
+        let decoded = WHATWG.Form_URL_Encoded.PercentEncoding.decode(keepingInvalidEscapes: "a+%41%zz%")
+        #expect(decoded == "a A%zz%")
+    }
+}

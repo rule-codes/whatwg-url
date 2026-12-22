@@ -27,6 +27,15 @@ extension `WHATWG.Form_URL_Encoded Tests` {
     }
 
     @Test
+    func `pairs are read one at a time and empty ones are left out`() {
+        var pairs = WHATWG.Form_URL_Encoded.Pairs("&a=1+2&&b&=c&")
+        #expect(pairs.next()! == ("a", "1 2"))
+        #expect(pairs.next()! == ("b", ""))
+        #expect(pairs.next()! == ("", "c"))
+        #expect(pairs.next() == nil)
+    }
+
+    @Test
     func `a pair without an equals sign is kept with an empty value`() {
         let pairs = WHATWG.Form_URL_Encoded.parse("x&y=1")
         #expect(pairs.map(\.0) == ["x", "y"])

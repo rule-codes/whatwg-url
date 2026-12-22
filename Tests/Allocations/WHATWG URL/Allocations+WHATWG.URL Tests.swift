@@ -31,6 +31,15 @@
         }
 
         @Test
+        func `WHATWG.URL.Reference.resolved(against:) allocates the path of its result`() throws {
+            let base = try WHATWG.URL("https://example.com/en")
+            let reference = WHATWG.URL.Reference("a")
+            Self.record("WHATWG.URL.Reference.resolved(against:)", expected: 1) {
+                Benchmark.consume(reference.resolved(against: base))
+            }
+        }
+
+        @Test
         func `WHATWG.URL.Path.append(_:) by hand`() {
             Self.record("WHATWG.URL.Path.append(_:)", expected: 1) {
                 var path = WHATWG.URL.Path.emptyList

@@ -12,6 +12,13 @@ struct `WHATWG.URL.Reference Tests` {
     }
 
     @Test
+    func `a relative reference does not change the path of its base`() throws {
+        let base = try WHATWG.URL("https://example.com/en/page")
+        #expect(WHATWG.URL.Reference(" about ").resolved(against: base)?.description == "https://example.com/en/about")
+        #expect(base.description == "https://example.com/en/page")
+    }
+
+    @Test
     func `an absolute reference keeps its own origin`() throws {
         let base = try WHATWG.URL("https://example.com/")
         #expect(WHATWG.URL.Reference("https://other.org/a").resolved(against: base)?.description == "https://other.org/a")

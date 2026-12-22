@@ -30,32 +30,6 @@ extension WHATWG.Form_URL_Encoded {
     }
 
     public static func parse(_ input: String) -> [(String, String)] {
-        let bytes = input.utf8
-        var result: [(String, String)] = []
-        var start = bytes.startIndex
-
-        while start < bytes.endIndex {
-            let end = bytes[start...].firstIndex(of: ASCII.Character.Graphic.ampersand) ?? bytes.endIndex
-            if start < end {
-                let pair = bytes[start..<end]
-                if let equals = pair.firstIndex(of: ASCII.Character.Graphic.equalsSign) {
-                    result.append(
-                        (
-                            PercentEncoding.decode(keepingInvalidEscapes: pair[..<equals], space: .plus),
-                            PercentEncoding.decode(
-                                keepingInvalidEscapes: pair[bytes.index(after: equals)...],
-                                space: .plus
-                            )
-                        )
-                    )
-                } else {
-                    result.append((PercentEncoding.decode(keepingInvalidEscapes: pair, space: .plus), ""))
-                }
-            }
-            guard end < bytes.endIndex else { break }
-            start = bytes.index(after: end)
-        }
-
-        return result
+        Array(Pairs(input))
     }
 }

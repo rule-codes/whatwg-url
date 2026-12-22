@@ -16,19 +16,13 @@ extension WHATWG.URL {
 
 extension WHATWG.URL.Builder {
     mutating func pushPathSegment(_ segment: String) {
-        switch path {
-        case .list(var segments):
-            segments.append(segment)
-            path = .list(segments)
-
-        case .opaque:
-            break
-        }
+        path.append(segment)
     }
 
     mutating func popPathSegment() {
         switch path {
         case .list(var segments):
+            path = .list([])
             if !segments.isEmpty {
                 segments.removeLast()
             }

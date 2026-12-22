@@ -46,12 +46,18 @@ extension WHATWG.URL {
         ascii bytes: Bytes,
         in context: ParsingContext
     ) throws(Error) where Bytes.Element == Byte {
+        let array = [Byte](bytes)
+        self = try Self.parse(array.span, in: context)
+    }
+
+    private static func parse(
+        _ array: borrowing Swift.Span<Byte>,
+        in context: ParsingContext
+    ) throws(Error) -> WHATWG.URL {
         var url = Builder()
         var state = State.schemeStart
         var buffer = ""
         var atSignSeen = false
-
-        let array = [Byte](bytes)
 
         var startIndex = 0
         var endIndex = array.count
@@ -68,13 +74,12 @@ extension WHATWG.URL {
             endIndex -= 1
         }
 
-        let trimmed = startIndex == 0 && endIndex == array.count ? array : Array(array[startIndex..<endIndex])
+        let trimmed = array.extracting(startIndex..<endIndex)
 
         guard !trimmed.isEmpty else {
 
             if let base = context.base {
-                self = base
-                return
+                return base
             }
             throw .emptyInput
         }
@@ -93,7 +98,9 @@ extension WHATWG.URL {
                     state = .noScheme
                     pointer -= 1
                 } else {
-                    throw .invalidScheme(String(decoding: trimmed, as: UTF8.self))
+                    throw .invalidScheme(
+                        trimmed.withUnsafeBufferPointer { unsafe String(decoding: $0.lazy.map(\.bitPattern), as: UTF8.self) }
+                    )
                 }
 
             case .scheme:
@@ -139,8 +146,7 @@ extension WHATWG.URL {
                 url.scheme = base.scheme
 
                 if c == nil {
-                    self = base
-                    return
+                    return base
                 } else if c == ASCII.Code.slash.byte {
 
                     url.host = base.host
@@ -326,12 +332,7 @@ extension WHATWG.URL {
             case .relativePath:
                 state = .path
                 if c != ASCII.Code.slash.byte {
-                    if case .list(var segments) = url.path {
-                        if !segments.isEmpty {
-                            segments.removeLast()
-                        }
-                        url.path = .list(segments)
-                    }
+                    url.popPathSegment()
                     pointer -= 1
                 }
 
@@ -393,14 +394,18 @@ extension WHATWG.URL {
             pointer += 1
         }
 
-        self = try url.build()
+        return try url.build()
     }
 }
 
 extension WHATWG.URL {
 
     public init(_ string: some StringProtocol, base: WHATWG.URL? = nil) throws(Error) {
-        try self.init(ascii: [Byte](utf8: String(string)), in: ParsingContext(base: base))
+        let text = String(string)
+        let context = ParsingContext(base: base)
+        self = try text.utf8.span.bytes { bytes throws(Error) in
+            try Self.parse(bytes, in: context)
+        }
     }
 
     public init?(parsing string: some StringProtocol, base: WHATWG.URL? = nil) {

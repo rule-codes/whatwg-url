@@ -61,7 +61,6 @@ let package = Package(
             name: "WHATWG URL Form Encoding Tests",
             dependencies: [
                 .target(name: "WHATWG URL Form Encoding"),
-                .product(name: "ASCII", package: "ascii"),
                 .product(name: "Byte", package: "byte"),
             ]
         ),
@@ -69,10 +68,8 @@ let package = Package(
             name: "WHATWG URL Tests",
             dependencies: [
                 .target(name: "WHATWG URL"),
-                .product(name: "ASCII", package: "ascii"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
-                .product(name: "IETF RFC 4291", package: "ietf-rfc-4291"),
                 .product(name: "IETF RFC 791", package: "ietf-rfc-791"),
             ]
         ),

@@ -1,3 +1,4 @@
+import Byte
 import IETF_RFC_3986
 import IETF_RFC_791
 import Testing
@@ -128,6 +129,16 @@ extension `WHATWG.URL Tests` {
 
     @Suite
     struct `URL - Non-Special Schemes` {
+
+        @Test(arguments: [
+            ("data:,é", ",%C3%A9"),
+            ("data:,a\u{01}\u{7F}", ",a%01%7F"),
+            ("\u{01}data:,a\tb\r\nc ", ",abc"),
+        ])
+        func `an opaque path encodes controls and drops tabs and newlines`(input: String, path: String) throws {
+            let url = try WHATWG.URL(ascii: [Byte](utf8: input), in: .init())
+            #expect(url.path == .opaque(path))
+        }
 
         @Test
         func `data URL with opaque path`() throws {

@@ -1,6 +1,7 @@
 import ASCII
 public import Byte
 import IETF_RFC_3986
+import WHATWG_URL_Form_Encoding
 
 extension WHATWG.URL: CustomStringConvertible {
 
@@ -46,7 +47,9 @@ extension WHATWG.URL {
         ascii bytes: Bytes,
         in context: ParsingContext
     ) throws(Error) where Bytes.Element == Byte {
-        let array = [Byte](bytes)
+        let array = [Byte](bytes).filter { byte in
+            byte != ASCII.Code.tab.byte && byte != ASCII.Code.lf.byte && byte != ASCII.Code.cr.byte
+        }
         self = try Self.parse(array.span, in: context)
     }
 
@@ -61,16 +64,10 @@ extension WHATWG.URL {
 
         var startIndex = 0
         var endIndex = array.count
-        while startIndex < endIndex
-            && (array[startIndex] == ASCII.Code.sp.byte
-                || array[startIndex] == ASCII.Code.tab.byte)
-        {
+        while startIndex < endIndex && array[startIndex].bitPattern <= 0x20 {
             startIndex += 1
         }
-        while endIndex > startIndex
-            && (array[endIndex - 1] == ASCII.Code.sp.byte
-                || array[endIndex - 1] == ASCII.Code.tab.byte)
-        {
+        while endIndex > startIndex && array[endIndex - 1].bitPattern <= 0x20 {
             endIndex -= 1
         }
 
@@ -335,7 +332,15 @@ extension WHATWG.URL {
                     if ch == ASCII.Code.questionMark.byte || ch == ASCII.Code.numberSign.byte {
                         break
                     }
-                    buffer.append(Character(UnicodeScalar(ch.bitPattern)))
+                    if ch.bitPattern < 0x20 || ch.bitPattern > 0x7E {
+                        buffer.append("%")
+                        for nibble in [ch.bitPattern >> 4, ch.bitPattern & 0x0F] {
+                            let digit = WHATWG.Form_URL_Encoded.PercentEncoding.hexDigit(nibble)
+                            buffer.append(Character(UnicodeScalar(digit)))
+                        }
+                    } else {
+                        buffer.append(Character(UnicodeScalar(ch.bitPattern)))
+                    }
                     pointer += 1
                 }
 

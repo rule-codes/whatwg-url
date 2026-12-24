@@ -47,8 +47,9 @@ extension WHATWG.URL {
         ascii bytes: Bytes,
         in context: ParsingContext
     ) throws(Error) where Bytes.Element == Byte {
-        let array = [Byte](bytes).filter { byte in
-            byte != ASCII.Code.tab.byte && byte != ASCII.Code.lf.byte && byte != ASCII.Code.cr.byte
+        var array = [Byte](bytes)
+        array.removeAll { byte in
+            byte == ASCII.Code.tab.byte || byte == ASCII.Code.lf.byte || byte == ASCII.Code.cr.byte
         }
         self = try Self.parse(array.span, in: context)
     }

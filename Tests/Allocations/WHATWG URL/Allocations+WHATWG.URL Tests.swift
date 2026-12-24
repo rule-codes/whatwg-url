@@ -56,5 +56,13 @@
                 Benchmark.consume(parameters)
             }
         }
+
+        @Test
+        func `WHATWG.URL.Search.Params.init(_:) keeps the array of its pairs`() {
+            let query = "?a=b"
+            Self.record("WHATWG.URL.Search.Params.init(_:)", expected: 1) {
+                Benchmark.consume(WHATWG.URL.Search.Params(query))
+            }
+        }
     }
 #endif

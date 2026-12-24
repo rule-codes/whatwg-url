@@ -53,6 +53,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 - `WHATWG.Form_URL_Encoded` (enum)
 - `WHATWG.Form_URL_Encoded.EncodedString` (struct)
+- `WHATWG.Form_URL_Encoded.Pairs` (struct)
 - `WHATWG.Form_URL_Encoded.PercentEncoding` (enum)
 - `WHATWG.Form_URL_Encoded.PercentEncoding.Error` (enum)
 - `WHATWG.Form_URL_Encoded.SpaceEncoding` (enum)

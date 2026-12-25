@@ -24,7 +24,7 @@ let package = Package(
         ),
     ],
     dependencies: [
-        .package(url: "https://github.com/rule-codes/whatwg", branch: "main"),
+        .package(url: "https://github.com/rule-codes/whatwg-publications", branch: "main"),
         .package(url: "https://github.com/rule-codes/ascii", branch: "main"),
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-3986", branch: "main"),
@@ -38,7 +38,7 @@ let package = Package(
         .target(
             name: "WHATWG URL",
             dependencies: [
-                .product(name: "WHATWG", package: "whatwg"),
+                .product(name: "WHATWG", package: "whatwg-publications"),
                 .target(name: "WHATWG URL Form Encoding"),
                 .product(name: "ASCII", package: "ascii"),
                 .product(name: "Byte", package: "byte"),
@@ -53,7 +53,7 @@ let package = Package(
         .target(
             name: "WHATWG URL Form Encoding",
             dependencies: [
-                .product(name: "WHATWG", package: "whatwg"),
+                .product(name: "WHATWG", package: "whatwg-publications"),
                 .product(name: "ASCII", package: "ascii"),
                 .product(name: "Byte", package: "byte"),
             ]

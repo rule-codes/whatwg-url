@@ -1,44 +1,26 @@
 public import IETF_RFC_3986
+internal import Product_Macro
 import WHATWG_URL_Form_Encoding
 
 extension WHATWG {
+    @Memberwise
     @frozen public struct URL: Hashable {
 
         public var scheme: Scheme
 
-        public var username: String
+        public var username: String = ""
 
-        public var password: String
+        public var password: String = ""
 
         public var host: Host?
 
         public var port: IETF.RFC.`3986`.URI.Port?
 
-        public var path: Path
+        public var path: Path = .emptyList
 
         public var query: String?
 
         public var fragment: String?
-
-        public init(
-            scheme: Scheme,
-            username: String = "",
-            password: String = "",
-            host: Host? = nil,
-            port: IETF.RFC.`3986`.URI.Port? = nil,
-            path: Path = .emptyList,
-            query: String? = nil,
-            fragment: String? = nil
-        ) {
-            self.scheme = scheme
-            self.username = username
-            self.password = password
-            self.host = host
-            self.port = port
-            self.path = path
-            self.query = query
-            self.fragment = fragment
-        }
     }
 }
 

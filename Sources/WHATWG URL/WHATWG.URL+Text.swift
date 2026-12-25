@@ -54,6 +54,11 @@ extension WHATWG.URL {
         self = try Self.parse(array.span, in: context)
     }
 
+    private static func text(_ buffer: String) -> String {
+        guard !buffer.utf8.allSatisfy({ $0 < 0x80 }) else { return buffer }
+        return String(decoding: buffer.utf16.lazy.map { UInt8(truncatingIfNeeded: $0) }, as: UTF8.self)
+    }
+
     private static func parse(
         _ array: borrowing Swift.Span<Byte>,
         in context: ParsingContext
@@ -196,15 +201,15 @@ extension WHATWG.URL {
 
                     if let colonIndex = buffer.firstIndex(of: ":") {
                         url.username = WHATWG.URL.PercentEncoding.encode(
-                            String(buffer[..<colonIndex]),
+                            Self.text(String(buffer[..<colonIndex])),
                             using: .userinfo
                         )
                         url.password = WHATWG.URL.PercentEncoding.encode(
-                            String(buffer[buffer.index(after: colonIndex)...]),
+                            Self.text(String(buffer[buffer.index(after: colonIndex)...])),
                             using: .userinfo
                         )
                     } else {
-                        url.username = WHATWG.URL.PercentEncoding.encode(buffer, using: .userinfo)
+                        url.username = WHATWG.URL.PercentEncoding.encode(Self.text(buffer), using: .userinfo)
                     }
                     buffer = ""
                 } else if c == nil || c == ASCII.Code.slash.byte
@@ -242,7 +247,7 @@ extension WHATWG.URL {
                 let hostContext: Host.Context =
                     url.scheme.map(Scheme.isSpecial) == true ? .special : .nonSpecial
                 do throws(Host.Error) {
-                    url.host = try Host(ascii: [Byte](utf8: buffer), in: hostContext)
+                    url.host = try Host(ascii: [Byte](utf8: Self.text(buffer)), in: hostContext)
                 } catch {
                     throw .invalidHost(error)
                 }
@@ -265,11 +270,11 @@ extension WHATWG.URL {
                         || (c == ASCII.Code.reverseSolidus.byte && url.scheme.map(Scheme.isSpecial) == true)
                     guard endsPort else {
                         if let ch = c { buffer.append(Character(UnicodeScalar(ch.bitPattern))) }
-                        throw .invalidPort(buffer)
+                        throw .invalidPort(Self.text(buffer))
                     }
                     if !buffer.isEmpty {
                         guard let value = UInt16(buffer) else {
-                            throw .invalidPort(buffer)
+                            throw .invalidPort(Self.text(buffer))
                         }
 
                         let port = IETF.RFC.`3986`.URI.Port(value)
@@ -303,7 +308,7 @@ extension WHATWG.URL {
                 if c == nil || c == ASCII.Code.slash.byte || c == ASCII.Code.questionMark.byte
                     || c == ASCII.Code.numberSign.byte
                 {
-                    let decoded = WHATWG.URL.PercentEncoding.decode(buffer)
+                    let decoded = WHATWG.URL.PercentEncoding.decode(Self.text(buffer))
                     if decoded == ".." {
                         url.popPathSegment()
                         if c != ASCII.Code.slash.byte { url.pushPathSegment("") }
@@ -377,7 +382,7 @@ extension WHATWG.URL {
                     pointer += 1
                 }
 
-                url.query = WHATWG.URL.PercentEncoding.encode(buffer, using: .query)
+                url.query = WHATWG.URL.PercentEncoding.encode(Self.text(buffer), using: .query)
                 buffer = ""
 
                 guard pointer < trimmed.count && trimmed[pointer] == ASCII.Code.numberSign.byte else {
@@ -392,7 +397,7 @@ extension WHATWG.URL {
                     pointer += 1
                 }
 
-                url.fragment = WHATWG.URL.PercentEncoding.encode(buffer, using: .fragment)
+                url.fragment = WHATWG.URL.PercentEncoding.encode(Self.text(buffer), using: .fragment)
                 buffer = ""
 
                 break parsing

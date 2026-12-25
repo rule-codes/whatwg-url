@@ -225,3 +225,60 @@ extension `WHATWG.URL Tests`.Text {
         #expect(String(describing: href) == "https://example.com/a")
     }
 }
+
+extension `WHATWG.URL Tests`.Text {
+    @Test(arguments: [0x80, 0xFF] as [UInt8])
+    func `a scheme read from bytes refuses a non-ASCII octet`(octet: UInt8) {
+        let scalar = Character(UnicodeScalar(octet))
+        #expect(throws: WHATWG.URL.Scheme.Error.mustStartWithAlpha(scalar)) {
+            try WHATWG.URL.Scheme(ascii: [Byte(bitPattern: octet)] + [Byte](utf8: "http"))
+        }
+        #expect(throws: WHATWG.URL.Scheme.Error.invalidCharacter(scalar)) {
+            try WHATWG.URL.Scheme(ascii: [Byte](utf8: "ht") + [Byte(bitPattern: octet)] + [Byte](utf8: "tp"))
+        }
+    }
+
+    @Test(arguments: [0x80, 0xFF] as [UInt8])
+    func `a non-ASCII octet at the start of a URL is failure without a base and a relative path with one`(
+        octet: UInt8
+    ) throws {
+        let bytes = [Byte(bitPattern: octet)] + [Byte](utf8: "tp:x")
+        #expect(throws: WHATWG.URL.Error.invalidScheme("\u{FFFD}tp:x")) {
+            try WHATWG.URL(ascii: bytes, in: .none)
+        }
+        let base = try WHATWG.URL("https://example.com/a/b")
+        let resolved = try WHATWG.URL(ascii: bytes, in: WHATWG.URL.ParsingContext(base: base))
+        #expect(resolved.path == .list(["a", "\u{FFFD}tp:x"]))
+    }
+
+    @Test(arguments: [0x80, 0xFF] as [UInt8])
+    func `a non-ASCII octet in a scheme is failure without a base and a relative path with one`(
+        octet: UInt8
+    ) throws {
+        let bytes = [Byte](utf8: "ht") + [Byte(bitPattern: octet)] + [Byte](utf8: "tp:x")
+        #expect(throws: WHATWG.URL.Error.self) { try WHATWG.URL(ascii: bytes, in: .none) }
+        let base = try WHATWG.URL("https://example.com/a/b")
+        let resolved = try WHATWG.URL(ascii: bytes, in: WHATWG.URL.ParsingContext(base: base))
+        #expect(resolved.path == .list(["a", "ht\u{FFFD}tp:x"]))
+    }
+
+    @Test(arguments: [0x80, 0xFF] as [UInt8])
+    func `a non-ASCII octet in a port is failure, with a base or without`(octet: UInt8) throws {
+        let bytes = [Byte](utf8: "http://example.com:80") + [Byte(bitPattern: octet)]
+        let base = try WHATWG.URL("https://example.com/a/b")
+        for context in [WHATWG.URL.ParsingContext.none, .init(base: base)] {
+            #expect(throws: WHATWG.URL.Error.invalidPort("80\u{FFFD}")) {
+                try WHATWG.URL(ascii: bytes, in: context)
+            }
+        }
+    }
+
+    @Test
+    func `text beyond ASCII is read as UTF-8 in the path, query, fragment and credentials`() throws {
+        let url = try WHATWG.URL("https://é@example.com/é?é#é")
+        #expect(url.username == "%C3%A9")
+        #expect(url.path == .list(["é"]))
+        #expect(url.query == "%C3%A9")
+        #expect(url.fragment == "%C3%A9")
+    }
+}

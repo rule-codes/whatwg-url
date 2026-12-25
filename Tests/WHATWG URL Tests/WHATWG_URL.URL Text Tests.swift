@@ -47,6 +47,20 @@ extension `WHATWG.URL Tests` {
             #expect(WHATWG.URL.Path.opaque("opaque-data").description == "opaque-data")
         }
 
+        @Test(arguments: [
+            "data://test:test/,X", "http://example.com:80a/", "foo://host:x", "foo://host:1\\",
+        ])
+        func `a port that holds more than digits is failure`(text: String) {
+            #expect(throws: WHATWG.URL.Error.self) { try WHATWG.URL(text) }
+        }
+
+        @Test(arguments: [
+            "http://example.com:8080\\a", "foo://host:/p", "foo://host:8080?q", "foo://host:8080#f",
+        ])
+        func `a port ends at a delimiter`(text: String) {
+            #expect(throws: Never.self) { try WHATWG.URL(text) }
+        }
+
         @Test
         func `a URL round-trips through its href`() throws {
             let url = WHATWG.URL(

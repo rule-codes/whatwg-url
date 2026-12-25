@@ -259,6 +259,14 @@ extension WHATWG.URL {
                 if let ch = c, ASCII.Classification.isDigit(ch.bitPattern) {
                     buffer.append(Character(UnicodeScalar(ch.bitPattern)))
                 } else {
+                    let endsPort =
+                        c == nil || c == ASCII.Code.slash.byte || c == ASCII.Code.questionMark.byte
+                        || c == ASCII.Code.numberSign.byte
+                        || (c == ASCII.Code.reverseSolidus.byte && url.scheme.map(Scheme.isSpecial) == true)
+                    guard endsPort else {
+                        if let ch = c { buffer.append(Character(UnicodeScalar(ch.bitPattern))) }
+                        throw .invalidPort(buffer)
+                    }
                     if !buffer.isEmpty {
                         guard let value = UInt16(buffer) else {
                             throw .invalidPort(buffer)

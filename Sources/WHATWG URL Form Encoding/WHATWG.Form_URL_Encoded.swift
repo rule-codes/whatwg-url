@@ -1,7 +1,7 @@
 import ASCII
 
 extension WHATWG {
-    @frozen public enum Form_URL_Encoded {}
+    public enum Form_URL_Encoded {}
 }
 
 extension WHATWG.Form_URL_Encoded {

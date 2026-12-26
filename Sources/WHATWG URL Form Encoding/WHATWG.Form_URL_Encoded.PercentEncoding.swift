@@ -3,7 +3,7 @@ import Byte
 
 extension WHATWG.Form_URL_Encoded {
 
-    @frozen public enum PercentEncoding {}
+    public enum PercentEncoding {}
 }
 
 extension WHATWG.Form_URL_Encoded.PercentEncoding {

@@ -1,6 +1,6 @@
 extension WHATWG.URL {
 
-    @frozen public enum Search {
+    public enum Search {
 
     }
 }

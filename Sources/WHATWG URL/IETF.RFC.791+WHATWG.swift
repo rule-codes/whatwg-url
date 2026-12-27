@@ -3,12 +3,30 @@ public import IETF_RFC_791
 
 extension IETF.RFC.`791`.IPv4.Address {
 
+    static func ends(inNumber text: String) -> Bool {
+        var parts = WHATWG.URL.Fields(Substring(text), separator: ".").map { $0 }
+        if parts.count > 1 && parts.last?.isEmpty == true {
+            parts.removeLast()
+        }
+        guard let last = parts.last, !last.isEmpty else { return false }
+        if last.hasPrefix("0x") || last.hasPrefix("0X") {
+            return last.utf8.dropFirst(2).allSatisfy(ASCII.Classification.isHexDigit)
+        }
+        return last.utf8.allSatisfy(ASCII.Classification.isDigit)
+    }
+
     public init?(whatwgString: String) {
         var address: UInt32 = 0
         var width: UInt32 = 32
         var last: UInt32?
 
-        for part in WHATWG.URL.Fields(Substring(whatwgString), separator: ".") where !part.isEmpty {
+        var parts = WHATWG.URL.Fields(Substring(whatwgString), separator: ".").map { $0 }
+        if parts.count > 1 && parts.last?.isEmpty == true {
+            parts.removeLast()
+        }
+
+        for part in parts {
+            guard !part.isEmpty else { return nil }
             guard let number = Self.number(part) else { return nil }
             if let octet = last {
                 guard octet < 256, width > 8 else { return nil }
@@ -34,6 +52,7 @@ extension IETF.RFC.`791`.IPv4.Address {
             }
         }
         guard digits.utf8.allSatisfy(ASCII.Classification.isHexDigit) else { return nil }
+        if digits.isEmpty && radix == 16 { return 0 }
         return UInt32(digits, radix: radix)
     }
 }

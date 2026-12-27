@@ -41,8 +41,11 @@ extension WHATWG.URL.Parser {
         guard let base = context.base else {
             throw .invalidScheme(isName ? text(name).lowercased() : text(input))
         }
+        if case .opaque = base.path, input.first != ASCII.Character.Graphic.numberSign {
+            throw .invalidStructure("Only a fragment resolves against an opaque path")
+        }
         var parser = Self(input, WHATWG.URL(scheme: base.scheme, host: base.host, port: base.port))
-        parser.parseReference(to: base)
+        try parser.parseReference(to: base)
         return parser.url
     }
 
@@ -89,11 +92,21 @@ extension WHATWG.URL.Parser {
         }
     }
 
-    private mutating func parseReference(to base: WHATWG.URL) {
+    private mutating func parseReference(to base: WHATWG.URL) throws(WHATWG.URL.Error) {
         if skip(ASCII.Character.Graphic.solidus) {
-            parsePathStart()
+            if skip(ASCII.Character.Graphic.solidus) {
+                url.host = nil
+                url.port = nil
+                try parseAuthority()
+            } else {
+                url.username = base.username
+                url.password = base.password
+                parsePathStart()
+            }
             return
         }
+        url.username = base.username
+        url.password = base.password
         url.path = base.path
         if rest.first == ASCII.Character.Graphic.numberSign {
             url.query = base.query
@@ -108,6 +121,7 @@ extension WHATWG.URL.Parser {
 
     private mutating func parseAuthority() throws(WHATWG.URL.Error) {
         let authority = rest.prefix { !Self.isDelimiter($0) }
+        let hasCredentials = authority.contains(ASCII.Character.Graphic.commercialAt)
         if let at = authority.lastIndex(of: ASCII.Character.Graphic.commercialAt) {
             let credentials = authority[..<at]
             rest = rest.dropFirst(credentials.count).dropFirst()
@@ -116,6 +130,12 @@ extension WHATWG.URL.Parser {
             url.password = Self.encode(credentials.dropFirst(username.count).dropFirst(), using: .userinfo)
         }
         try parseHost()
+        if url.host == .empty,
+            hasCredentials || rest.first == ASCII.Character.Graphic.colon
+                || (url.isSpecial && url.scheme != .file)
+        {
+            throw .invalidHost(.emptyHostNotAllowed)
+        }
         if skip(ASCII.Character.Graphic.colon) {
             try parsePort()
         }
@@ -192,7 +212,10 @@ extension WHATWG.URL.Parser {
 
     private mutating func parseQueryAndFragment() {
         if skip(ASCII.Character.Graphic.questionMark) {
-            url.query = Self.encode(take { $0 != ASCII.Character.Graphic.numberSign }, using: .query)
+            url.query = Self.encode(
+                take { $0 != ASCII.Character.Graphic.numberSign },
+                using: url.isSpecial ? .specialQuery : .query
+            )
         }
         if skip(ASCII.Character.Graphic.numberSign) {
             url.fragment = Self.encode(rest, using: .fragment)

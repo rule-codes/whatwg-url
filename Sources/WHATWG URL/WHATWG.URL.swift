@@ -33,7 +33,7 @@ extension WHATWG.URL {
     public var searchParams: Search.Params {
         get {
             if let query {
-                return Search.Params(query)
+                return Search.Params("?" + query)
             }
             return Search.Params()
         }
@@ -51,6 +51,12 @@ extension WHATWG.URL {
     }
 
     public var origin: String {
+
+        if scheme.value == "blob", case .opaque(let inner) = path,
+            let url = WHATWG.URL(parsing: inner), url.scheme == .http || url.scheme == .https
+        {
+            return url.origin
+        }
 
         guard isSpecial else {
             return "null"

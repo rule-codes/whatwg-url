@@ -47,15 +47,15 @@ struct `WHATWG.URL.Parser Tests` {
 
     @Test(arguments: [
         ("", "http://u:p@host:81/a/b?q#f"),
-        ("c", "http://host:81/a/c"),
-        ("/c", "http://host:81/c"),
-        ("..", "http://host:81/"),
-        ("c?d", "http://host:81/a/c?d"),
-        ("?d", "http://host:81/a/b?d"),
-        ("#g", "http://host:81/a/b?q#g"),
-        ("?#", "http://host:81/a/b?#"),
-        ("a_b:c", "http://host:81/a/a_b:c"),
-        ("1:c", "http://host:81/a/1:c"),
+        ("c", "http://u:p@host:81/a/c"),
+        ("/c", "http://u:p@host:81/c"),
+        ("..", "http://u:p@host:81/"),
+        ("c?d", "http://u:p@host:81/a/c?d"),
+        ("?d", "http://u:p@host:81/a/b?d"),
+        ("#g", "http://u:p@host:81/a/b?q#g"),
+        ("?#", "http://u:p@host:81/a/b?#"),
+        ("a_b:c", "http://u:p@host:81/a/a_b:c"),
+        ("1:c", "http://u:p@host:81/a/1:c"),
         ("foo:c", "foo:c"),
     ])
     func `a reference is read against its base`(text: String, result: String) throws {
@@ -75,7 +75,8 @@ struct `WHATWG.URL.Parser Tests` {
     @Test
     func `a reference leaves the opaque path of its base as it is`() throws {
         let base = try WHATWG.URL("foo:opaque")
-        #expect(try WHATWG.URL("b", base: base).description == "foo:opaque")
+        #expect(try WHATWG.URL("#f", base: base).description == "foo:opaque#f")
+        #expect(WHATWG.URL(parsing: "b", base: base) == nil)
     }
 
     @Test(arguments: [
@@ -117,8 +118,8 @@ struct `WHATWG.URL.Parser Tests` {
     @Test
     func `the query, the fragment and the credentials each encode their own characters`() throws {
         let url = try WHATWG.URL(#"foo:? "<>`/:;=@[\]^|'~# "<>`#/:;=@[\]^|'~"#)
-        #expect(url.query == #"%20%22%3C%3E%60/:;=@[\]^|'~"#)
-        #expect(url.fragment == #"%20%22%3C%3E%60%23/:;=@[\]^|'~"#)
+        #expect(url.query == #"%20%22%3C%3E`/:;=@[\]^|'~"#)
+        #expect(url.fragment == #"%20%22%3C%3E%60#/:;=@[\]^|'~"#)
         let user = try WHATWG.URL(#"http://"<>`;=@[\]^|'~@host/"#).username
         #expect(user == "%22%3C%3E%60%3B%3D%40%5B%5C%5D%5E%7C'~")
     }

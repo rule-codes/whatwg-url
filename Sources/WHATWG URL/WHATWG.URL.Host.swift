@@ -46,26 +46,36 @@ extension WHATWG.URL.Host {
         }
 
         if context.kind == .special {
+            let decoded = WHATWG.URL.PercentEncoding.decode(text)
 
-            let couldBeIPv4 = text.allSatisfy { c in
-                c.isNumber || c == "." || c == "x" || c == "X" || (c >= "a" && c <= "f")
-                    || (c >= "A" && c <= "F")
-            }
-
-            if couldBeIPv4, let address = IETF.RFC.`791`.IPv4.Address(whatwgString: text) {
+            if IETF.RFC.`791`.IPv4.Address.ends(inNumber: decoded) {
+                guard let address = IETF.RFC.`791`.IPv4.Address(whatwgString: decoded) else {
+                    throw .invalidIPv4Address(text)
+                }
                 self = .ipv4(address)
                 return
             }
 
             do throws(WHATWG.URL.Domain.Error) {
-                let domain = try WHATWG.URL.Domain(text)
-                self = .domain(domain)
+                self = .domain(try WHATWG.URL.Domain(decoded))
             } catch {
                 throw .invalidDomain(text)
             }
         } else {
+            if let forbidden = text.utf8.first(where: Self.isForbidden) {
+                throw .forbiddenHostCodePoint(Character(UnicodeScalar(forbidden)))
+            }
+            self = .opaque(WHATWG.URL.PercentEncoding.encode(text.utf8, using: .control))
+        }
+    }
 
-            self = .opaque(text)
+    private static func isForbidden(_ byte: UInt8) -> Bool {
+        switch byte {
+        case 0x00, 0x09, 0x0A, 0x0D, 0x20, 0x23, 0x2F, 0x3A, 0x3C, 0x3E, 0x3F, 0x40, 0x5B...0x5E, 0x7C:
+            return true
+
+        default:
+            return false
         }
     }
 }

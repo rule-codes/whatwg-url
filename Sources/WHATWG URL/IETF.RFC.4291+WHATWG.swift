@@ -10,11 +10,7 @@ extension IETF.RFC.`4291`.IPv6.Address {
             input = input.dropFirst().dropLast()
         }
 
-        if let percentIndex = input.firstIndex(of: "%") {
-            input = input[..<percentIndex]
-        }
-
-        guard let colon = input.lastIndex(of: ":"), !Self.hasLeadingZeroInIPv4(input[input.index(after: colon)...])
+        guard !input.contains("%"), let colon = input.lastIndex(of: ":"), !Self.hasLeadingZeroInIPv4(input[input.index(after: colon)...])
         else { return nil }
 
         do throws(Error) {

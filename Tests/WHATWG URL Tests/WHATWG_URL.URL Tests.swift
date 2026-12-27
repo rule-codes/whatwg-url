@@ -320,13 +320,8 @@ extension `WHATWG.URL Tests` {
         }
 
         @Test
-        func `IPv6 with zone ID stripped`() throws {
-            let url = try WHATWG.URL("http://[fe80::1%eth0]/path")
-            if case .ipv6 = url.host {
-
-            } else {
-                Issue.record("Expected IPv6 host")
-            }
+        func `IPv6 with a zone ID is refused`() {
+            #expect(WHATWG.URL(parsing: "http://[fe80::1%eth0]/path") == nil)
         }
 
         @Test

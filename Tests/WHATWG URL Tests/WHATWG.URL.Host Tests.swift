@@ -11,7 +11,7 @@ struct `WHATWG.URL.Host Tests` {
         ("BEEF", "beef", "BEEF"),
         ("fade.cafe", "fade.cafe", "fade.cafe"),
         ("[::1]", "[::1]", "[::1]"),
-        ("a b", "invalidDomain(\"a b\")", "a b"),
+        ("a b", "invalidDomain(\"a b\")", "forbiddenHostCodePoint(\" \")"),
         ("[::1", "ipv6BracketMismatch", "ipv6BracketMismatch"),
         ("[x]", "invalidIPv6Address(\"[x]\")", "invalidIPv6Address(\"[x]\")"),
     ])

@@ -4,6 +4,8 @@ extension WHATWG.URL.PercentEncoding {
 
     enum EncodeSet {
 
+        case control
+
         case fragment
 
         case query
@@ -13,25 +15,24 @@ extension WHATWG.URL.PercentEncoding {
 }
 
 extension WHATWG.URL.PercentEncoding.EncodeSet {
-    func shouldEncode(_ char: Character) -> Bool {
-        let firstByte = char.utf8[char.utf8.startIndex]
+    func shouldEncode(_ byte: UInt8) -> Bool {
+        switch byte {
+        case ASCII.SPACE.sp, ASCII.Character.Graphic.quotationMark, ASCII.Character.Graphic.lessThanSign,
+            ASCII.Character.Graphic.greaterThanSign, ASCII.Character.Graphic.leftSingleQuotationMark:
+            return self != .control
 
-        if firstByte <= ASCII.Code.us.underlying || firstByte > ASCII.Code.tilde.underlying {
-            return true
-        }
+        case ASCII.Character.Graphic.numberSign:
+            return self == .fragment
 
-        switch char {
-        case " ", "\"", "<", ">", "`":
-            return true
-
-        case "#":
-            return self != .userinfo
-
-        case "/", ":", ";", "=", "@", "[", "\\", "]", "^", "|":
+        case ASCII.Character.Graphic.solidus, ASCII.Character.Graphic.colon, ASCII.Character.Graphic.semicolon,
+            ASCII.Character.Graphic.equalsSign, ASCII.Character.Graphic.commercialAt,
+            ASCII.Character.Graphic.leftBracket, ASCII.Character.Graphic.reverseSolidus,
+            ASCII.Character.Graphic.rightBracket, ASCII.Character.Graphic.circumflexAccent,
+            ASCII.Character.Graphic.verticalLine:
             return self == .userinfo
 
         default:
-            return false
+            return !ASCII.Classification.isPrintable(byte)
         }
     }
 }

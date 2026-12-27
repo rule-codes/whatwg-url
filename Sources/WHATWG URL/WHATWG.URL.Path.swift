@@ -1,3 +1,4 @@
+import ASCII
 public import Byte
 
 extension WHATWG.URL {
@@ -25,22 +26,14 @@ extension WHATWG.URL.Path {
         } else {
 
             var segments: [String] = []
-
-            var start = input.startIndex
-            while true {
-                let end = input[start...].firstIndex(of: "/") ?? input.endIndex
-                let decoded = WHATWG.URL.PercentEncoding.decode(String(input[start..<end]))
+            for field in WHATWG.URL.Fields(input[...], separator: "/") {
+                let decoded = WHATWG.URL.PercentEncoding.decode(String(field))
 
                 if decoded == ".." {
-                    if !segments.isEmpty {
-                        segments.removeLast()
-                    }
+                    _ = segments.popLast()
                 } else if decoded != "." && (!decoded.isEmpty || segments.isEmpty) {
                     segments.append(decoded)
                 }
-
-                guard end < input.endIndex else { break }
-                start = input.index(after: end)
             }
 
             self = .list(segments)
@@ -70,25 +63,23 @@ extension WHATWG.URL.Path {
 
     @discardableResult
     public mutating func shorten(scheme: WHATWG.URL.Scheme) -> Bool {
+        guard case .list(let segments) = self, let last = segments.last else { return false }
+        if scheme.value == "file" && segments.count == 1 && Self.isWindowsDriveLetter(last) {
+            return false
+        }
+        removeLast()
+        return true
+    }
+
+    mutating func removeLast() {
         switch self {
         case .opaque:
-
-            return false
+            break
 
         case .list(var segments):
-
-            guard !segments.isEmpty else { return false }
-
-            if scheme.value == "file" && segments.count == 1 {
-                if let first = segments.first, isWindowsDriveLetter(first) {
-                    return false
-                }
-            }
-
             self = .list([])
-            segments.removeLast()
+            _ = segments.popLast()
             self = .list(segments)
-            return true
         }
     }
 
@@ -105,10 +96,10 @@ extension WHATWG.URL.Path {
         }
     }
 
-    private func isWindowsDriveLetter(_ string: String) -> Bool {
-        guard string.count == 2 else { return false }
-        let chars = Array(string)
-        guard chars[0].isASCII, chars[0].isLetter else { return false }
-        return chars[1] == ":" || chars[1] == "|"
+    private static func isWindowsDriveLetter(_ segment: String) -> Bool {
+        let bytes = segment.utf8
+        guard bytes.count == 2, let letter = bytes.first, let mark = bytes.last else { return false }
+        return ASCII.Classification.isLetter(letter)
+            && (mark == ASCII.Character.Graphic.colon || mark == ASCII.Character.Graphic.verticalLine)
     }
 }

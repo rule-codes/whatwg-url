@@ -10,7 +10,7 @@ extension WHATWG.URL {
             lowered.reserveCapacity(string.utf8.count)
             for character in string {
                 guard character.isASCII else { throw .notASCII(character) }
-                guard !Self.isForbidden(character) else {
+                guard !character.utf8.contains(where: Self.isForbidden) else {
                     throw .forbiddenDomainCodePoint(character)
                 }
                 lowered.append(character.lowercased())
@@ -22,8 +22,7 @@ extension WHATWG.URL {
 
 extension WHATWG.URL.Domain {
 
-    private static func isForbidden(_ character: Character) -> Bool {
-        guard let byte = character.utf8.first else { return false }
+    private static func isForbidden(_ byte: UInt8) -> Bool {
         switch byte {
         case 0x00...0x20, 0x7F:
             return true

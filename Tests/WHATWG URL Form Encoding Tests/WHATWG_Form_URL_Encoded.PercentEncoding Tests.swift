@@ -81,3 +81,37 @@ extension `WHATWG.Form_URL_Encoded.PercentEncoding Tests` {
         #expect(decoded == "a A%zz%")
     }
 }
+
+extension `WHATWG.Form_URL_Encoded.PercentEncoding Tests` {
+    @Test
+    func `text is cut at the room it was given`() {
+        let text = WHATWG.Form_URL_Encoded.PercentEncoding.string(capacity: 2) { append in
+            for byte in "abc".utf8 { append(byte) }
+        }
+        #expect(text == "ab")
+    }
+
+    @Test(
+        arguments: [
+            ("%", .unexpectedEndOfInput),
+            ("a%4", .unexpectedEndOfInput),
+            ("%zz", .invalidPercentEncoding(position: 0, found: "%zz")),
+            ("%41é%4g", .invalidPercentEncoding(position: 4, found: "%4g")),
+            ("%\u{301}41", .unexpectedEndOfInput),
+        ] as [(String, WHATWG.Form_URL_Encoded.PercentEncoding.Error)]
+    )
+    func `a bad escape is reported with its place`(
+        text: String,
+        error: WHATWG.Form_URL_Encoded.PercentEncoding.Error
+    ) {
+        #expect(throws: error) { try WHATWG.Form_URL_Encoded.PercentEncoding.decode(text) }
+    }
+
+    @Test
+    func `decoding that keeps invalid escapes leaves a plus when spaces are escaped`() {
+        #expect(
+            WHATWG.Form_URL_Encoded.PercentEncoding.decode(keepingInvalidEscapes: "a+%2B%4", space: .percentEscaped)
+                == "a++%4"
+        )
+    }
+}

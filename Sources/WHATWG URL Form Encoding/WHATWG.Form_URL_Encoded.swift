@@ -7,25 +7,22 @@ extension WHATWG {
 extension WHATWG.Form_URL_Encoded {
 
     public static func serialize(_ pairs: [(String, String)]) -> String {
-        guard !pairs.isEmpty else { return "" }
-        var count = pairs.count * 2 - 1
-        for (name, value) in pairs {
-            count += PercentEncoding.encodedCount(name.utf8, space: .plus)
-            count += PercentEncoding.encodedCount(value.utf8, space: .plus)
+        PercentEncoding.string { append in
+            serialize(pairs, append)
         }
-        return String(unsafeUninitializedCapacity: count) { buffer in
-            var offset = 0
-            for (index, pair) in pairs.enumerated() {
-                if index > 0 {
-                    unsafe buffer[offset] = ASCII.Character.Graphic.ampersand
-                    offset += 1
-                }
-                unsafe PercentEncoding.encode(pair.0.utf8, space: .plus, into: buffer, at: &offset)
-                unsafe buffer[offset] = ASCII.Character.Graphic.equalsSign
-                offset += 1
-                unsafe PercentEncoding.encode(pair.1.utf8, space: .plus, into: buffer, at: &offset)
+    }
+
+    @inline(always)
+    private static func serialize(_ pairs: [(String, String)], _ append: (UInt8) -> Void) {
+        var isFirst = true
+        for (name, value) in pairs {
+            if !isFirst {
+                append(ASCII.Character.Graphic.ampersand)
             }
-            return offset
+            isFirst = false
+            PercentEncoding.encode(name.utf8.span, space: .plus, append)
+            append(ASCII.Character.Graphic.equalsSign)
+            PercentEncoding.encode(value.utf8.span, space: .plus, append)
         }
     }
 

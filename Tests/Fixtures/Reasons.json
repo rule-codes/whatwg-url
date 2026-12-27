@@ -1,0 +1,16 @@
+[
+  {
+    "place": "Sources/WHATWG URL Form Encoding/WHATWG.Form_URL_Encoded.PercentEncoding.swift string unseen",
+    "digest": "cd70714fef6944ac-18044e3d707ec2d8",
+    "claim": "safe",
+    "reason": "The initializer stops for a negative capacity, for a returned count above the capacity and for returned bytes that were not written. No caller hands over a negative capacity: string(_:) counts up from 0, one for each byte, and every other caller hands over the count of a collection. The closure writes buffer[count] and only then adds one to count, only while count < buffer.count, so the count it returns is at most the capacity and every byte below it is written. Bytes that are no UTF-8 are repaired.",
+    "writer": 10125
+  },
+  {
+    "place": "Sources/WHATWG URL Form Encoding/WHATWG.Form_URL_Encoded.PercentEncoding.swift string index",
+    "digest": "08bca2d85cab92b4-18044e3d707ec2d8",
+    "claim": "safe",
+    "reason": "count is a local variable that starts at 0 and changes in one line only, count += 1, so it is never negative. The write stands inside if count < buffer.count, so the index is below the end of the buffer. The tool does not follow the variable into the closure that write calls.",
+    "writer": 10125
+  }
+]

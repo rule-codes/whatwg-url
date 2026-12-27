@@ -31,6 +31,14 @@
         }
 
         @Test
+        func `WHATWG.URL.Domain.description by hand`() throws {
+            let domain = try WHATWG.URL.Domain("example.com")
+            Self.record("WHATWG.URL.Domain.description", expected: 0) {
+                Benchmark.consume(domain.description)
+            }
+        }
+
+        @Test
         func `WHATWG.URL.Reference.resolved(against:) allocates the path of its result`() throws {
             let base = try WHATWG.URL("https://example.com/en")
             let reference = WHATWG.URL.Reference("a")

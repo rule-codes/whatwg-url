@@ -1,5 +1,4 @@
 import ASCII
-import Byte
 import WHATWG_URL_Form_Encoding
 
 extension WHATWG.URL {
@@ -9,82 +8,72 @@ extension WHATWG.URL {
 
 extension WHATWG.URL.PercentEncoding {
 
-    @inline(always)
-    private static func hexDigit(_ nibble: UInt8) -> String {
-        String(Character(UnicodeScalar(WHATWG.Form_URL_Encoded.PercentEncoding.hexDigit(nibble & 0x0F))))
-    }
-}
-
-extension WHATWG.URL.PercentEncoding {
-
     static func decode(_ input: String) -> String {
         guard input.utf8.contains(ASCII.Character.Graphic.percentSign) else {
             return input
         }
-        var result = ""
-        let chars = Array(input)
-        var i = 0
+        return WHATWG.Form_URL_Encoded.PercentEncoding.string(capacity: input.utf8.count) { append in
+            decode(input.utf8, append)
+        }
+    }
 
-        while i < chars.count {
-            if chars[i] == "%", i + 2 < chars.count {
+    private static func octet(escapedIn bytes: inout String.UTF8View.Iterator) -> UInt8? {
+        var ahead = bytes
+        guard let high = ahead.next().flatMap(WHATWG.Form_URL_Encoded.PercentEncoding.hexValue),
+            let low = ahead.next().flatMap(WHATWG.Form_URL_Encoded.PercentEncoding.hexValue)
+        else { return nil }
+        bytes = ahead
+        return high << 4 | low
+    }
 
-                let hex = String(chars[i + 1...i + 2])
-                if hex.allSatisfy({ $0.isHexDigit }), let byte = UInt8(hex, radix: 16) {
-
-                    var bytes: [Byte] = [Byte(bitPattern: byte)]
-                    i += 3
-
-                    while i < chars.count && chars[i] == "%", i + 2 < chars.count {
-                        let nextHex = String(chars[i + 1...i + 2])
-                        guard nextHex.allSatisfy({ $0.isHexDigit }), let nextByte = UInt8(nextHex, radix: 16) else {
-                            break
-                        }
-                        bytes.append(Byte(bitPattern: nextByte))
-                        i += 3
-                    }
-
-                    let decoded = String(decoding: bytes, as: UTF8.self)
-
-                    if decoded.utf8.elementsEqual(bytes.lazy.map({ $0.bitPattern })) {
-                        result += decoded
-                    } else {
-
-                        for byte in bytes {
-                            result += "%"
-                            result += hexDigit(byte.bitPattern >> 4)
-                            result += hexDigit(byte.bitPattern & 0x0F)
-                        }
-                    }
-                    continue
+    private static func decode(_ bytes: String.UTF8View, _ append: (UInt8) -> Void) {
+        var rest = bytes.makeIterator()
+        while let byte = rest.next() {
+            guard byte == ASCII.Character.Graphic.percentSign,
+                let first = octet(escapedIn: &rest)
+            else {
+                append(byte)
+                continue
+            }
+            var octets = [first]
+            var ahead = rest
+            while ahead.next() == ASCII.Character.Graphic.percentSign,
+                let next = octet(escapedIn: &ahead)
+            {
+                octets.append(next)
+                rest = ahead
+            }
+            let isText = String(validating: octets, as: UTF8.self) != nil
+            for octet in octets {
+                if isText {
+                    append(octet)
+                } else {
+                    WHATWG.Form_URL_Encoded.PercentEncoding.escape(octet, append)
                 }
             }
-
-            result.append(chars[i])
-            i += 1
         }
-
-        return result
     }
 }
 
 extension WHATWG.URL.PercentEncoding {
 
-    static func encode(_ input: String, using set: EncodeSet) -> String {
-        var result = ""
+    static func encode<Bytes: Swift::Collection<UInt8>>(_ bytes: Bytes, using set: EncodeSet) -> String {
+        WHATWG.Form_URL_Encoded.PercentEncoding.string { append in
+            encode(bytes, using: set, append)
+        }
+    }
 
-        for char in input {
-            if set.shouldEncode(char) {
-
-                for byte in [Byte](utf8: String(char)) {
-                    result += "%"
-                    result += hexDigit(byte.bitPattern >> 4)
-                    result += hexDigit(byte.bitPattern & 0x0F)
-                }
+    private static func encode<Bytes: Swift::Collection<UInt8>>(
+        _ bytes: Bytes,
+        using set: EncodeSet,
+        _ append: (UInt8) -> Void
+    ) {
+        for byte in bytes {
+            if set.shouldEncode(byte) {
+                WHATWG.Form_URL_Encoded.PercentEncoding.escape(byte, append)
             } else {
-                result.append(char)
+                append(byte)
             }
         }
-
-        return result
     }
 }

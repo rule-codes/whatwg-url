@@ -1,7 +1,6 @@
 import ASCII
 public import Byte
 public import IETF_RFC_4291
-import IETF_RFC_5952
 public import IETF_RFC_791
 
 extension WHATWG.URL {
@@ -26,50 +25,47 @@ extension WHATWG.URL.Host {
         ascii bytes: Bytes,
         in context: Context
     ) throws(Error) where Bytes.Element == Byte {
-        let array = [Byte](bytes)
+        try self.init(String(decoding: bytes, as: UTF8.self), in: context)
+    }
 
-        guard !array.isEmpty else {
+    init(_ text: String, in context: Context) throws(Error) {
+        guard !text.isEmpty else {
             self = .empty
             return
         }
 
-        if array.first == ASCII.Code.leftSquareBracket.byte {
-            guard array.last == ASCII.Code.rightSquareBracket.byte else {
+        if text.utf8.first == ASCII.Character.Graphic.leftBracket {
+            guard text.utf8.last == ASCII.Character.Graphic.rightBracket else {
                 throw .ipv6BracketMismatch
             }
-
-            let ipv6String = String(decoding: array, as: UTF8.self)
-
-            guard let address = IETF.RFC.`4291`.IPv6.Address(whatwgString: ipv6String) else {
-                throw .invalidIPv6Address(ipv6String)
+            guard let address = IETF.RFC.`4291`.IPv6.Address(whatwgString: text) else {
+                throw .invalidIPv6Address(text)
             }
             self = .ipv6(address)
             return
         }
 
-        let hostString = String(decoding: array, as: UTF8.self)
-
         if context.kind == .special {
 
-            let couldBeIPv4 = hostString.allSatisfy { c in
+            let couldBeIPv4 = text.allSatisfy { c in
                 c.isNumber || c == "." || c == "x" || c == "X" || (c >= "a" && c <= "f")
                     || (c >= "A" && c <= "F")
             }
 
-            if couldBeIPv4, let address = IETF.RFC.`791`.IPv4.Address(whatwgString: hostString) {
+            if couldBeIPv4, let address = IETF.RFC.`791`.IPv4.Address(whatwgString: text) {
                 self = .ipv4(address)
                 return
             }
 
             do throws(WHATWG.URL.Domain.Error) {
-                let domain = try WHATWG.URL.Domain(hostString)
+                let domain = try WHATWG.URL.Domain(text)
                 self = .domain(domain)
             } catch {
-                throw .invalidDomain(hostString)
+                throw .invalidDomain(text)
             }
         } else {
 
-            self = .opaque(hostString)
+            self = .opaque(text)
         }
     }
 }
@@ -85,7 +81,7 @@ extension WHATWG.URL.Host: CustomStringConvertible {
             return address.description
 
         case .ipv6(let address):
-            return "[" + Self.text(address) + "]"
+            return "[" + address.description + "]"
 
         case .opaque(let host):
             return host
@@ -93,37 +89,5 @@ extension WHATWG.URL.Host: CustomStringConvertible {
         case .empty:
             return ""
         }
-    }
-}
-
-extension WHATWG.URL.Host {
-
-    private static func text(_ address: IETF.RFC.`4291`.IPv6.Address) -> String {
-        let segments = address.segments
-        let groups: [UInt16] = [
-            segments.0, segments.1, segments.2, segments.3,
-            segments.4, segments.5, segments.6, segments.7,
-        ]
-        let compression = IETF.RFC.`5952`.Compression(address)
-
-        var output = ""
-        var index = 0
-
-        while index < groups.count {
-            if let compression, compression.start == index {
-                output += "::"
-                index = compression.end
-                continue
-            }
-
-            if !output.isEmpty && !output.hasSuffix(":") {
-                output += ":"
-            }
-
-            output += String(groups[index], radix: 16)
-            index += 1
-        }
-
-        return output
     }
 }

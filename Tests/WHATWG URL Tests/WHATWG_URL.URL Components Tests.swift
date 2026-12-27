@@ -212,5 +212,20 @@ extension `WHATWG.URL Tests` {
 
             #expect(url.query == "email=john%40example.com")
         }
+
+        @Test
+        func `search parameters skip a leading question mark, and none leave no query`() throws {
+            #expect(WHATWG.URL.Search.Params("?a=1").get("a") == "1")
+            var url = try WHATWG.URL("https://example.com/?a=1")
+            url.searchParams.delete("a")
+            #expect(url.query == nil)
+            #expect(url.searchParams.description.isEmpty)
+        }
+
+        @Test
+        func `an origin holds a port that is not the default, and is null without a special scheme`() throws {
+            #expect(try WHATWG.URL("https://u@example.com:8443/a").origin == "https://example.com:8443")
+            #expect(try WHATWG.URL("foo://host/a").origin == "null")
+        }
     }
 }

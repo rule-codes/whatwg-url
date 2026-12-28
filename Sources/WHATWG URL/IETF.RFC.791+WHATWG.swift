@@ -1,4 +1,5 @@
 import ASCII
+import Byte
 public import IETF_RFC_791
 
 extension IETF.RFC.`791`.IPv4.Address {
@@ -10,9 +11,9 @@ extension IETF.RFC.`791`.IPv4.Address {
         }
         guard let last = parts.last, !last.isEmpty else { return false }
         if last.hasPrefix("0x") || last.hasPrefix("0X") {
-            return last.utf8.dropFirst(2).allSatisfy(ASCII.Classification.isHexDigit)
+            return last.utf8.dropFirst(2).allSatisfy({ ASCII.Classification.isHexDigit(Byte(bitPattern: $0)) })
         }
-        return last.utf8.allSatisfy(ASCII.Classification.isDigit)
+        return last.utf8.allSatisfy({ ASCII.Classification.isDigit(Byte(bitPattern: $0)) })
     }
 
     public init?(whatwgString: String) {
@@ -51,7 +52,7 @@ extension IETF.RFC.`791`.IPv4.Address {
                 radix = 16
             }
         }
-        guard digits.utf8.allSatisfy(ASCII.Classification.isHexDigit) else { return nil }
+        guard digits.utf8.allSatisfy({ ASCII.Classification.isHexDigit(Byte(bitPattern: $0)) }) else { return nil }
         if digits.isEmpty && radix == 16 { return 0 }
         return UInt32(digits, radix: radix)
     }

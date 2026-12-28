@@ -97,9 +97,9 @@ extension WHATWG.URL.Path {
     }
 
     private static func isWindowsDriveLetter(_ segment: String) -> Bool {
-        let bytes = segment.utf8
+        let bytes = segment.utf8.lazy.map(Byte.init(bitPattern:))
         guard bytes.count == 2, let letter = bytes.first, let mark = bytes.last else { return false }
         return ASCII.Classification.isLetter(letter)
-            && (mark == ASCII.Character.Graphic.colon || mark == ASCII.Character.Graphic.verticalLine)
+            && (mark == ASCII.Code.colon.byte || mark == ASCII.Code.verticalLine.byte)
     }
 }

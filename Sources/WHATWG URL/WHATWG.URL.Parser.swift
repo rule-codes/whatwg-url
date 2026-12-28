@@ -1,16 +1,21 @@
 import ASCII
+import Byte
 import IETF_RFC_3986
 
 extension WHATWG.URL {
 
-    struct Parser<Bytes: BidirectionalCollection<UInt8>> where Bytes.SubSequence == Bytes {
+    struct Parser: ~Escapable {
 
-        private var rest: Bytes
+        private let bytes: Swift::Span<Byte>
+
+        private var position: Int
 
         private var url: WHATWG.URL
 
-        private init(_ rest: Bytes, _ url: WHATWG.URL) {
-            self.rest = rest
+        @_lifetime(copy bytes)
+        private init(_ bytes: Swift::Span<Byte>, at position: Int, _ url: WHATWG.URL) {
+            self.bytes = bytes
+            self.position = position
             self.url = url
         }
     }
@@ -18,22 +23,22 @@ extension WHATWG.URL {
 
 extension WHATWG.URL.Parser {
 
-    static func parse(_ bytes: Bytes, in context: WHATWG.URL.ParsingContext) throws(WHATWG.URL.Error) -> WHATWG.URL {
-        var input = bytes.drop { $0 <= ASCII.SPACE.sp }
-        while let last = input.last, last <= ASCII.SPACE.sp {
-            input = input.dropLast()
-        }
+    static func parse(_ bytes: Swift::Span<Byte>, in context: WHATWG.URL.ParsingContext) throws(WHATWG.URL.Error) -> WHATWG.URL {
+        var bounds = bytes.indices
+        while let first = bounds.first, isTrimmed(bytes[first]) { bounds.removeFirst() }
+        while let last = bounds.last, isTrimmed(bytes[last]) { bounds.removeLast() }
+        let input = bytes.extracting(bounds)
 
         guard !input.isEmpty else {
             guard let base = context.base else { throw .emptyInput }
             return base
         }
 
-        let name = input.prefix(while: WHATWG.URL.Scheme.isCharacter)
-        let afterName = input.dropFirst(name.count)
+        let end = input.indices.first { !WHATWG.URL.Scheme.isCharacter(input[$0]) } ?? input.count
+        let name = input.extracting(..<end)
         let isName = WHATWG.URL.Scheme.error(in: name) == nil
-        if isName && afterName.first == ASCII.Character.Graphic.colon {
-            var parser = Self(afterName.dropFirst(), WHATWG.URL(scheme: WHATWG.URL.Scheme(lowercasing: name)))
+        if isName && end < input.count && input[end] == ASCII.Code.colon.byte {
+            var parser = Self(input, at: end + 1, WHATWG.URL(scheme: WHATWG.URL.Scheme(lowercasing: name)))
             try parser.parseAfterScheme()
             return parser.url
         }
@@ -41,36 +46,53 @@ extension WHATWG.URL.Parser {
         guard let base = context.base else {
             throw .invalidScheme(isName ? text(name).lowercased() : text(input))
         }
-        if case .opaque = base.path, input.first != ASCII.Character.Graphic.numberSign {
+        if case .opaque = base.path, input[0] != ASCII.Code.numberSign.byte {
             throw .invalidStructure("Only a fragment resolves against an opaque path")
         }
-        var parser = Self(input, WHATWG.URL(scheme: base.scheme, host: base.host, port: base.port))
+        var parser = Self(input, at: 0, WHATWG.URL(scheme: base.scheme, host: base.host, port: base.port))
         try parser.parseReference(to: base)
         return parser.url
     }
 
-    private static func text(_ bytes: Bytes) -> String {
-        String(decoding: bytes, as: UTF8.self)
+    private static func isTrimmed(_ byte: Byte) -> Bool {
+        byte == ASCII.Code.sp.byte || (ASCII.Classification.isControl(byte) && byte != ASCII.Code.del.byte)
     }
 
-    private static func isDelimiter(_ byte: UInt8) -> Bool {
-        byte == ASCII.Character.Graphic.solidus || byte == ASCII.Character.Graphic.questionMark
-            || byte == ASCII.Character.Graphic.numberSign
+    private static func isDelimiter(_ byte: Byte) -> Bool {
+        byte == ASCII.Code.solidus.byte || byte == ASCII.Code.questionMark.byte || byte == ASCII.Code.numberSign.byte
     }
 
-    private static func encode(_ bytes: Bytes, using set: WHATWG.URL.PercentEncoding.EncodeSet) -> String {
-        WHATWG.URL.PercentEncoding.encode(text(bytes).utf8, using: set)
+    private static func text(_ bytes: borrowing Swift::Span<Byte>) -> String {
+        bytes.withUnsafeBytes { unsafe String(decoding: $0, as: UTF8.self) }
     }
 
-    private mutating func take(while predicate: (UInt8) -> Bool) -> Bytes {
-        let run = rest.prefix(while: predicate)
-        rest = rest.dropFirst(run.count)
-        return run
+    private func text(_ range: Range<Int>) -> String {
+        Self.text(bytes.extracting(range))
     }
 
-    private mutating func skip(_ byte: UInt8) -> Bool {
-        guard rest.first == byte else { return false }
-        rest = rest.dropFirst()
+    private func encode(_ range: Range<Int>, using set: WHATWG.URL.PercentEncoding.EncodeSet) -> String {
+        WHATWG.URL.PercentEncoding.encode(text(range), using: set)
+    }
+
+    private var next: Byte? {
+        position < bytes.count ? bytes[position] : nil
+    }
+
+    private func end(while predicate: (Byte) -> Bool) -> Int {
+        var end = position
+        while end < bytes.count, predicate(bytes[end]) { end += 1 }
+        return end
+    }
+
+    private mutating func take(while predicate: (Byte) -> Bool) -> Range<Int> {
+        let start = position
+        position = end(while: predicate)
+        return start..<position
+    }
+
+    private mutating func skip(_ code: ASCII.Code) -> Bool {
+        guard next == code.byte else { return false }
+        position += 1
         return true
     }
 }
@@ -79,13 +101,13 @@ extension WHATWG.URL.Parser {
 
     private mutating func parseAfterScheme() throws(WHATWG.URL.Error) {
         if url.isSpecial {
-            guard skip(ASCII.Character.Graphic.solidus), skip(ASCII.Character.Graphic.solidus) else {
+            guard skip(.solidus), skip(.solidus) else {
                 throw .invalidStructure("Missing // after special scheme")
             }
             try parseAuthority()
-        } else if !skip(ASCII.Character.Graphic.solidus) {
+        } else if !skip(.solidus) {
             parseOpaquePath()
-        } else if skip(ASCII.Character.Graphic.solidus) {
+        } else if skip(.solidus) {
             try parseAuthority()
         } else {
             parsePath()
@@ -93,8 +115,8 @@ extension WHATWG.URL.Parser {
     }
 
     private mutating func parseReference(to base: WHATWG.URL) throws(WHATWG.URL.Error) {
-        if skip(ASCII.Character.Graphic.solidus) {
-            if skip(ASCII.Character.Graphic.solidus) {
+        if skip(.solidus) {
+            if skip(.solidus) {
                 url.host = nil
                 url.port = nil
                 try parseAuthority()
@@ -108,10 +130,10 @@ extension WHATWG.URL.Parser {
         url.username = base.username
         url.password = base.password
         url.path = base.path
-        if rest.first == ASCII.Character.Graphic.numberSign {
+        if next == ASCII.Code.numberSign.byte {
             url.query = base.query
             parseQueryAndFragment()
-        } else if rest.first == ASCII.Character.Graphic.questionMark {
+        } else if next == ASCII.Code.questionMark.byte {
             parseQueryAndFragment()
         } else {
             url.path.removeLast()
@@ -120,23 +142,22 @@ extension WHATWG.URL.Parser {
     }
 
     private mutating func parseAuthority() throws(WHATWG.URL.Error) {
-        let authority = rest.prefix { !Self.isDelimiter($0) }
-        let hasCredentials = authority.contains(ASCII.Character.Graphic.commercialAt)
-        if let at = authority.lastIndex(of: ASCII.Character.Graphic.commercialAt) {
-            let credentials = authority[..<at]
-            rest = rest.dropFirst(credentials.count).dropFirst()
-            let username = credentials.prefix { $0 != ASCII.Character.Graphic.colon }
-            url.username = Self.encode(username, using: .userinfo)
-            url.password = Self.encode(credentials.dropFirst(username.count).dropFirst(), using: .userinfo)
+        let authority = position..<end { !Self.isDelimiter($0) }
+        let at = authority.last { bytes[$0] == ASCII.Code.commercialAt.byte }
+        if let at {
+            let colon = (position..<at).first { bytes[$0] == ASCII.Code.colon.byte } ?? at
+            url.username = encode(position..<colon, using: .userinfo)
+            url.password = encode(min(colon + 1, at)..<at, using: .userinfo)
+            position = at + 1
         }
         try parseHost()
         if url.host == .empty,
-            hasCredentials || rest.first == ASCII.Character.Graphic.colon
+            at != nil || next == ASCII.Code.colon.byte
                 || (url.isSpecial && url.scheme != .file)
         {
             throw .invalidHost(.emptyHostNotAllowed)
         }
-        if skip(ASCII.Character.Graphic.colon) {
+        if skip(.colon) {
             try parsePort()
         }
         parsePathStart()
@@ -145,24 +166,24 @@ extension WHATWG.URL.Parser {
     private mutating func parseHost() throws(WHATWG.URL.Error) {
         var isInBrackets = false
         let host = take { byte in
-            if byte == ASCII.Character.Graphic.leftBracket {
+            if byte == ASCII.Code.leftBracket.byte {
                 isInBrackets = true
-            } else if byte == ASCII.Character.Graphic.rightBracket {
+            } else if byte == ASCII.Code.rightBracket.byte {
                 isInBrackets = false
             }
-            return isInBrackets || !(byte == ASCII.Character.Graphic.colon || Self.isDelimiter(byte))
+            return isInBrackets || !(byte == ASCII.Code.colon.byte || Self.isDelimiter(byte))
         }
         do throws(WHATWG.URL.Host.Error) {
-            url.host = try WHATWG.URL.Host(Self.text(host), in: url.isSpecial ? .special : .nonSpecial)
+            url.host = try WHATWG.URL.Host(text(host), in: url.isSpecial ? .special : .nonSpecial)
         } catch {
             throw .invalidHost(error)
         }
     }
 
     private mutating func parsePort() throws(WHATWG.URL.Error) {
-        let digits = Self.text(take(while: ASCII.Classification.isDigit))
-        if let next = rest.first, !Self.isDelimiter(next),
-            !(next == ASCII.Character.Graphic.reverseSolidus && url.isSpecial)
+        let digits = text(take(while: ASCII.Classification.isDigit))
+        if let next, !Self.isDelimiter(next),
+            !(next == ASCII.Code.reverseSolidus.byte && url.isSpecial)
         {
             throw .invalidPort(digits + String(decoding: CollectionOfOne(next), as: UTF8.self))
         }
@@ -178,8 +199,8 @@ extension WHATWG.URL.Parser {
 extension WHATWG.URL.Parser {
 
     private mutating func parsePathStart() {
-        let hasRoot = skip(ASCII.Character.Graphic.solidus)
-        let hasPath = rest.first.map { !Self.isDelimiter($0) } ?? false
+        let hasRoot = skip(.solidus)
+        let hasPath = next.map { !Self.isDelimiter($0) } ?? false
         if url.isSpecial || hasRoot || hasPath {
             parsePath()
         } else {
@@ -190,8 +211,8 @@ extension WHATWG.URL.Parser {
     private mutating func parsePath() {
         var isAtEnd = false
         while !isAtEnd {
-            let segment = WHATWG.URL.PercentEncoding.decode(Self.text(take { !Self.isDelimiter($0) }))
-            isAtEnd = !skip(ASCII.Character.Graphic.solidus)
+            let segment = WHATWG.URL.PercentEncoding.decode(text(take { !Self.isDelimiter($0) }))
+            isAtEnd = !skip(.solidus)
             if segment == ".." {
                 url.path.removeLast()
             }
@@ -205,20 +226,20 @@ extension WHATWG.URL.Parser {
     }
 
     private mutating func parseOpaquePath() {
-        let path = take { $0 != ASCII.Character.Graphic.questionMark && $0 != ASCII.Character.Graphic.numberSign }
-        url.path = .opaque(WHATWG.URL.PercentEncoding.encode(path, using: .control))
+        let path = take { $0 != ASCII.Code.questionMark.byte && $0 != ASCII.Code.numberSign.byte }
+        url.path = .opaque(WHATWG.URL.PercentEncoding.encode(bytes.extracting(path), using: .control))
         parseQueryAndFragment()
     }
 
     private mutating func parseQueryAndFragment() {
-        if skip(ASCII.Character.Graphic.questionMark) {
-            url.query = Self.encode(
-                take { $0 != ASCII.Character.Graphic.numberSign },
+        if skip(.questionMark) {
+            url.query = encode(
+                take { $0 != ASCII.Code.numberSign.byte },
                 using: url.isSpecial ? .specialQuery : .query
             )
         }
-        if skip(ASCII.Character.Graphic.numberSign) {
-            url.fragment = Self.encode(rest, using: .fragment)
+        if skip(.numberSign) {
+            url.fragment = encode(position..<bytes.count, using: .fragment)
         }
     }
 }

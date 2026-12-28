@@ -1,3 +1,4 @@
+import Byte
 import Testing
 
 @testable import WHATWG_URL_Form_Encoding
@@ -86,7 +87,7 @@ extension `WHATWG.Form_URL_Encoded.PercentEncoding Tests` {
     @Test
     func `text is cut at the room it was given`() {
         let text = WHATWG.Form_URL_Encoded.PercentEncoding.string(capacity: 2) { append in
-            for byte in "abc".utf8 { append(byte) }
+            for byte in [Byte](utf8: "abc") { append(byte) }
         }
         #expect(text == "ab")
     }

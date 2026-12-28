@@ -47,16 +47,16 @@ extension WHATWG.URL {
         ascii bytes: Bytes,
         in context: ParsingContext
     ) throws(Error) where Bytes.Element == Byte {
-        var text: [UInt8] = []
-        text.reserveCapacity(bytes.count)
-        for byte in bytes where !Self.isRemoved(byte.bitPattern) {
-            text.append(byte.bitPattern)
+        var kept: [Byte] = []
+        kept.reserveCapacity(bytes.count)
+        for byte in bytes where !Self.isRemoved(byte) {
+            kept.append(byte)
         }
-        self = try Parser.parse(text[...], in: context)
+        self = try Parser.parse(kept.span, in: context)
     }
 
-    private static func isRemoved(_ byte: UInt8) -> Bool {
-        byte == ASCII.Code.tab.underlying || byte == ASCII.Code.lf.underlying || byte == ASCII.Code.cr.underlying
+    private static func isRemoved(_ byte: Byte) -> Bool {
+        byte == ASCII.Code.tab.byte || byte == ASCII.Code.lf.byte || byte == ASCII.Code.cr.byte
     }
 }
 
@@ -65,12 +65,12 @@ extension WHATWG.URL {
     public init(_ string: some StringProtocol, base: WHATWG.URL? = nil) throws(Error) {
         let text = String(string)
         let context = ParsingContext(base: base)
-        self =
-            if text.utf8.contains(where: Self.isRemoved) {
-                try Parser.parse(ArraySlice(text.utf8.filter { !Self.isRemoved($0) }), in: context)
-            } else {
-                try Parser.parse(Substring(text).utf8, in: context)
-            }
+        let bytes = text.utf8.lazy.map(Byte.init(bitPattern:))
+        guard !bytes.contains(where: Self.isRemoved) else {
+            try self.init(ascii: bytes, in: context)
+            return
+        }
+        self = try text.utf8.span.bytes { bytes throws(Error) in try Parser.parse(bytes, in: context) }
     }
 
     public init?(parsing string: some StringProtocol, base: WHATWG.URL? = nil) {

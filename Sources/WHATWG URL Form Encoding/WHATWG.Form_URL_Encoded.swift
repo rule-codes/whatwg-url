@@ -1,4 +1,5 @@
 import ASCII
+import Byte
 
 extension WHATWG {
     public enum Form_URL_Encoded {}
@@ -13,16 +14,16 @@ extension WHATWG.Form_URL_Encoded {
     }
 
     @inline(always)
-    private static func serialize(_ pairs: [(String, String)], _ append: (UInt8) -> Void) {
+    private static func serialize(_ pairs: [(String, String)], _ append: (Byte) -> Void) {
         var isFirst = true
         for (name, value) in pairs {
             if !isFirst {
-                append(ASCII.Character.Graphic.ampersand)
+                append(ASCII.Code.ampersand.byte)
             }
             isFirst = false
-            PercentEncoding.encode(name.utf8.span, space: .plus, append)
-            append(ASCII.Character.Graphic.equalsSign)
-            PercentEncoding.encode(value.utf8.span, space: .plus, append)
+            name.utf8.span.bytes { PercentEncoding.encode($0, space: .plus, append) }
+            append(ASCII.Code.equalsSign.byte)
+            value.utf8.span.bytes { PercentEncoding.encode($0, space: .plus, append) }
         }
     }
 

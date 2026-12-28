@@ -1,4 +1,5 @@
 import ASCII
+public import Byte
 
 extension WHATWG.Form_URL_Encoded {
 
@@ -8,19 +9,19 @@ extension WHATWG.Form_URL_Encoded {
 extension WHATWG.Form_URL_Encoded.PercentEncoding {
 
     @inline(always)
-    package static func string(_ write: ((UInt8) -> Void) -> Void) -> String {
+    package static func string(_ write: ((Byte) -> Void) -> Void) -> String {
         var count = 0
         write { _ in count &+= 1 }
         return string(capacity: count, write)
     }
 
     @inline(always)
-    package static func string(capacity: Int, _ write: ((UInt8) -> Void) -> Void) -> String {
+    package static func string(capacity: Int, _ write: ((Byte) -> Void) -> Void) -> String {
         String(unsafeUninitializedCapacity: capacity) { buffer in
             var count = 0
             write { byte in
                 if count < buffer.count {
-                    unsafe buffer[count] = byte
+                    unsafe buffer[count] = byte.bitPattern
                     count += 1
                 }
             }
@@ -29,16 +30,11 @@ extension WHATWG.Form_URL_Encoded.PercentEncoding {
     }
 
     @inline(__always)
-    package static func escape(_ byte: UInt8, _ append: (UInt8) -> Void) {
+    package static func escape(_ byte: Byte, _ append: (Byte) -> Void) {
         let digits = ASCII.Hexadecimal.codes(byte)
-        append(ASCII.Character.Graphic.percentSign)
-        append(digits.high.underlying)
-        append(digits.low.underlying)
-    }
-
-    @inline(__always)
-    package static func hexValue(_ byte: UInt8) -> UInt8? {
-        byte < 0x80 ? ASCII.Hexadecimal.value(ASCII.Code(byte)) : nil
+        append(ASCII.Code.percentSign.byte)
+        append(digits.high.byte)
+        append(digits.low.byte)
     }
 }
 
@@ -49,22 +45,22 @@ extension WHATWG.Form_URL_Encoded.PercentEncoding {
         space: WHATWG.Form_URL_Encoded.SpaceEncoding = .plus
     ) -> String {
         Self.string { append in
-            encode(string.utf8.span, space: space, append)
+            string.utf8.span.bytes { encode($0, space: space, append) }
         }
     }
 
     @inline(always)
     static func encode(
-        _ bytes: borrowing Swift::Span<UInt8>,
+        _ bytes: borrowing Swift::Span<Byte>,
         space: WHATWG.Form_URL_Encoded.SpaceEncoding,
-        _ append: (UInt8) -> Void
+        _ append: (Byte) -> Void
     ) {
         for index in bytes.indices {
             let byte = bytes[index]
             if isUnreserved(byte) {
                 append(byte)
-            } else if byte == ASCII.SPACE.sp && space == .plus {
-                append(ASCII.Character.Graphic.plusSign)
+            } else if byte == ASCII.Code.sp.byte && space == .plus {
+                append(ASCII.Code.plusSign.byte)
             } else {
                 escape(byte, append)
             }
@@ -72,12 +68,12 @@ extension WHATWG.Form_URL_Encoded.PercentEncoding {
     }
 
     @inline(always)
-    private static func isUnreserved(_ byte: UInt8) -> Bool {
+    private static func isUnreserved(_ byte: Byte) -> Bool {
         switch byte {
-        case ASCII.Character.Graphic.asterisk,
-            ASCII.Character.Graphic.hyphen,
-            ASCII.Character.Graphic.period,
-            ASCII.Character.Graphic.underline:
+        case ASCII.Code.asterisk.byte,
+            ASCII.Code.hyphen.byte,
+            ASCII.Code.period.byte,
+            ASCII.Code.underline.byte:
             return true
 
         default:
@@ -94,7 +90,7 @@ extension WHATWG.Form_URL_Encoded.PercentEncoding {
     ) throws(Error) -> String {
         var isValid = true
         let decoded = Self.string(capacity: string.utf8.count) { append in
-            isValid = decode(string.utf8.span, space: space, append)
+            isValid = string.utf8.span.bytes { decode($0, space: space, append) }
         }
         guard isValid else { throw failure(in: string) }
         return decoded
@@ -102,22 +98,22 @@ extension WHATWG.Form_URL_Encoded.PercentEncoding {
 
     @inline(always)
     private static func decode(
-        _ bytes: borrowing Swift::Span<UInt8>,
+        _ bytes: borrowing Swift::Span<Byte>,
         space: WHATWG.Form_URL_Encoded.SpaceEncoding,
-        _ append: (UInt8) -> Void
+        _ append: (Byte) -> Void
     ) -> Bool {
         var isValid = true
         var index = 0
         while index < bytes.count {
             let byte = bytes[index]
-            if byte == ASCII.Character.Graphic.plusSign && space == .plus {
-                append(ASCII.SPACE.sp)
-            } else if byte != ASCII.Character.Graphic.percentSign {
+            if byte == ASCII.Code.plusSign.byte && space == .plus {
+                append(ASCII.Code.sp.byte)
+            } else if byte != ASCII.Code.percentSign.byte {
                 append(byte)
-            } else if index + 1 < bytes.count, let high = hexValue(bytes[index + 1]),
-                index + 2 < bytes.count, let low = hexValue(bytes[index + 2])
+            } else if index + 1 < bytes.count, let high = ASCII.Hexadecimal.value(bytes[index + 1]),
+                index + 2 < bytes.count, let low = ASCII.Hexadecimal.value(bytes[index + 2])
             {
-                append(high << 4 | low)
+                append(Byte(bitPattern: high << 4 | low))
                 index += 2
             } else {
                 append(byte)
@@ -135,7 +131,7 @@ extension WHATWG.Form_URL_Encoded.PercentEncoding {
             if character == "%" {
                 let digits = rest.prefix(2)
                 guard digits.count == 2 else { return .unexpectedEndOfInput }
-                guard digits.utf8.allSatisfy(ASCII.Classification.isHexDigit) else {
+                guard digits.utf8.allSatisfy({ ASCII.Classification.isHexDigit(Byte(bitPattern: $0)) }) else {
                     return .invalidPercentEncoding(position: position, found: "%" + digits)
                 }
                 rest = rest.dropFirst(2)
@@ -161,7 +157,7 @@ extension WHATWG.Form_URL_Encoded.PercentEncoding {
         space: WHATWG.Form_URL_Encoded.SpaceEncoding
     ) -> String {
         string(capacity: bytes.count) { append in
-            _ = decode(bytes.span, space: space, append)
+            _ = bytes.span.bytes { decode($0, space: space, append) }
         }
     }
 }

@@ -34,8 +34,9 @@ extension WHATWG.URL.Host {
             return
         }
 
-        if text.utf8.first == ASCII.Character.Graphic.leftBracket {
-            guard text.utf8.last == ASCII.Character.Graphic.rightBracket else {
+        let bytes = text.utf8.lazy.map(Byte.init(bitPattern:))
+        if bytes.first == ASCII.Code.leftBracket.byte {
+            guard bytes.last == ASCII.Code.rightBracket.byte else {
                 throw .ipv6BracketMismatch
             }
             guard let address = IETF.RFC.`4291`.IPv6.Address(whatwgString: text) else {
@@ -62,16 +63,20 @@ extension WHATWG.URL.Host {
                 throw .invalidDomain(text)
             }
         } else {
-            if let forbidden = text.utf8.first(where: Self.isForbidden) {
-                throw .forbiddenHostCodePoint(Character(UnicodeScalar(forbidden)))
+            if let forbidden = bytes.first(where: Self.isForbidden) {
+                throw .forbiddenHostCodePoint(Character(UnicodeScalar(forbidden.bitPattern)))
             }
-            self = .opaque(WHATWG.URL.PercentEncoding.encode(text.utf8, using: .control))
+            self = .opaque(WHATWG.URL.PercentEncoding.encode(text, using: .control))
         }
     }
 
-    private static func isForbidden(_ byte: UInt8) -> Bool {
+    static func isForbidden(_ byte: Byte) -> Bool {
         switch byte {
-        case 0x00, 0x09, 0x0A, 0x0D, 0x20, 0x23, 0x2F, 0x3A, 0x3C, 0x3E, 0x3F, 0x40, 0x5B...0x5E, 0x7C:
+        case ASCII.Code.nul.byte, ASCII.Code.tab.byte, ASCII.Code.lf.byte, ASCII.Code.cr.byte, ASCII.Code.sp.byte,
+            ASCII.Code.numberSign.byte, ASCII.Code.solidus.byte, ASCII.Code.colon.byte, ASCII.Code.lessThanSign.byte,
+            ASCII.Code.greaterThanSign.byte, ASCII.Code.questionMark.byte, ASCII.Code.commercialAt.byte,
+            ASCII.Code.leftBracket.byte, ASCII.Code.reverseSolidus.byte, ASCII.Code.rightBracket.byte,
+            ASCII.Code.circumflexAccent.byte, ASCII.Code.verticalLine.byte:
             return true
 
         default:

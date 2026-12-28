@@ -14,24 +14,21 @@ extension WHATWG.URL {
         }
 
         public init(_ value: some StringProtocol) throws(Error) {
-            try self.init(checking: value.utf8)
+            self = try String(value).utf8.span.bytes { bytes throws(Error) in try Self(checking: bytes) }
         }
 
-        private init<Bytes: Swift::Collection<UInt8>>(checking bytes: Bytes) throws(Error) {
+        private init(checking bytes: borrowing Swift::Span<Byte>) throws(Error) {
             if let error = Self.error(in: bytes) {
                 throw error
             }
             self.init(lowercasing: bytes)
         }
 
-        init<Bytes: Swift::Collection<UInt8>>(lowercasing bytes: Bytes) {
-            guard bytes.contains(where: ASCII.Classification.isUppercase) else {
-                self.value = String(decoding: bytes, as: UTF8.self)
-                return
-            }
+        init(lowercasing bytes: borrowing Swift::Span<Byte>) {
             self.value = WHATWG.Form_URL_Encoded.PercentEncoding.string(capacity: bytes.count) { append in
-                for byte in bytes {
-                    append(ASCII.Classification.isUppercase(byte) ? byte | 0x20 : byte)
+                for index in bytes.indices {
+                    let byte = bytes[index]
+                    append(ASCII.Classification.isUppercase(byte) ? ASCII.Code(unchecked: byte).lowercased().byte : byte)
                 }
             }
         }
@@ -40,37 +37,35 @@ extension WHATWG.URL {
 
 extension WHATWG.URL.Scheme {
 
-    static func error<Bytes: Swift::Collection<UInt8>>(in bytes: Bytes) -> WHATWG.URL.Scheme.Error? {
-        guard let first = bytes.first else { return .emptyScheme }
-        guard ASCII.Classification.isLetter(first) else {
-            return .mustStartWithAlpha(Character(UnicodeScalar(first)))
+    static func error(in bytes: borrowing Swift::Span<Byte>) -> WHATWG.URL.Scheme.Error? {
+        guard !bytes.isEmpty else { return .emptyScheme }
+        guard ASCII.Classification.isLetter(bytes[0]) else {
+            return .mustStartWithAlpha(Character(UnicodeScalar(bytes[0].bitPattern)))
         }
-        for byte in bytes where !isCharacter(byte) {
-            return .invalidCharacter(Character(UnicodeScalar(byte)))
+        for index in bytes.indices where !isCharacter(bytes[index]) {
+            return .invalidCharacter(Character(UnicodeScalar(bytes[index].bitPattern)))
         }
         return nil
     }
 
     @inline(__always)
-    static func isCharacter(_ byte: UInt8) -> Bool {
-        ASCII.Classification.isAlphanumeric(byte) || byte == ASCII.Character.Graphic.plusSign
-            || byte == ASCII.Character.Graphic.hyphen || byte == ASCII.Character.Graphic.period
+    static func isCharacter(_ byte: Byte) -> Bool {
+        ASCII.Classification.isAlphanumeric(byte) || byte == ASCII.Code.plusSign.byte
+            || byte == ASCII.Code.hyphen.byte || byte == ASCII.Code.period.byte
     }
 
     public init<Bytes: Swift::Collection>(ascii bytes: Bytes) throws(Error)
     where Bytes.Element == Byte {
         let stored = bytes.withContiguousStorageIfAvailable { buffer in
-            unsafe Self.read(UnsafeRawBufferPointer(buffer))
+            Self.read(unsafe buffer.span)
         }
-        switch stored ?? Self.read(bytes.map { $0.bitPattern }) {
+        switch stored ?? Self.read([Byte](bytes).span) {
         case .success(let scheme): self = scheme
         case .failure(let error): throw error
         }
     }
 
-    private static func read<Bytes: Swift::Collection<UInt8>>(
-        _ bytes: Bytes
-    ) -> Result<Self, WHATWG.URL.Scheme.Error> {
+    private static func read(_ bytes: borrowing Swift::Span<Byte>) -> Result<Self, WHATWG.URL.Scheme.Error> {
         if let error = error(in: bytes) { .failure(error) } else { .success(Self(lowercasing: bytes)) }
     }
 }

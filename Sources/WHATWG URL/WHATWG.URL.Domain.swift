@@ -1,3 +1,6 @@
+import ASCII
+import Byte
+
 extension WHATWG.URL {
 
     @frozen public struct Domain: Hashable {
@@ -10,7 +13,7 @@ extension WHATWG.URL {
             lowered.reserveCapacity(string.utf8.count)
             for character in string {
                 guard character.isASCII else { throw .notASCII(character) }
-                guard !character.utf8.contains(where: Self.isForbidden) else {
+                guard !character.utf8.contains(where: { Self.isForbidden(Byte(bitPattern: $0)) }) else {
                     throw .forbiddenDomainCodePoint(character)
                 }
                 lowered.append(character.lowercased())
@@ -22,17 +25,8 @@ extension WHATWG.URL {
 
 extension WHATWG.URL.Domain {
 
-    private static func isForbidden(_ byte: UInt8) -> Bool {
-        switch byte {
-        case 0x00...0x20, 0x7F:
-            return true
-
-        case 0x23, 0x25, 0x2F, 0x3A, 0x3C, 0x3E, 0x3F, 0x40, 0x5B, 0x5C, 0x5D, 0x5E, 0x7C:
-            return true
-
-        default:
-            return false
-        }
+    private static func isForbidden(_ byte: Byte) -> Bool {
+        WHATWG.URL.Host.isForbidden(byte) || ASCII.Classification.isControl(byte) || byte == ASCII.Code.percentSign.byte
     }
 }
 

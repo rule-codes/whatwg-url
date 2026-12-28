@@ -1,4 +1,5 @@
 import ASCII
+import Byte
 
 extension WHATWG.URL.PercentEncoding {
 
@@ -17,30 +18,30 @@ extension WHATWG.URL.PercentEncoding {
 }
 
 extension WHATWG.URL.PercentEncoding.EncodeSet {
-    func shouldEncode(_ byte: UInt8) -> Bool {
+    func shouldEncode(_ byte: Byte) -> Bool {
         switch byte {
-        case ASCII.SPACE.sp, ASCII.Character.Graphic.quotationMark, ASCII.Character.Graphic.lessThanSign,
-            ASCII.Character.Graphic.greaterThanSign:
+        case ASCII.Code.sp.byte, ASCII.Code.quotationMark.byte, ASCII.Code.lessThanSign.byte,
+            ASCII.Code.greaterThanSign.byte:
             return self != .control
 
-        case ASCII.Character.Graphic.leftSingleQuotationMark:
+        case ASCII.Code.leftSingleQuotationMark.byte:
             return self == .fragment || self == .userinfo
 
-        case ASCII.Character.Graphic.numberSign:
+        case ASCII.Code.numberSign.byte:
             return self == .query || self == .specialQuery || self == .userinfo
 
-        case ASCII.Character.Graphic.apostrophe:
+        case ASCII.Code.apostrophe.byte:
             return self == .specialQuery
 
-        case ASCII.Character.Graphic.questionMark, ASCII.Character.Graphic.leftBrace,
-            ASCII.Character.Graphic.rightBrace:
+        case ASCII.Code.questionMark.byte, ASCII.Code.leftBrace.byte,
+            ASCII.Code.rightBrace.byte:
             return self == .userinfo
 
-        case ASCII.Character.Graphic.solidus, ASCII.Character.Graphic.colon, ASCII.Character.Graphic.semicolon,
-            ASCII.Character.Graphic.equalsSign, ASCII.Character.Graphic.commercialAt,
-            ASCII.Character.Graphic.leftBracket, ASCII.Character.Graphic.reverseSolidus,
-            ASCII.Character.Graphic.rightBracket, ASCII.Character.Graphic.circumflexAccent,
-            ASCII.Character.Graphic.verticalLine:
+        case ASCII.Code.solidus.byte, ASCII.Code.colon.byte, ASCII.Code.semicolon.byte,
+            ASCII.Code.equalsSign.byte, ASCII.Code.commercialAt.byte,
+            ASCII.Code.leftBracket.byte, ASCII.Code.reverseSolidus.byte,
+            ASCII.Code.rightBracket.byte, ASCII.Code.circumflexAccent.byte,
+            ASCII.Code.verticalLine.byte:
             return self == .userinfo
 
         default:

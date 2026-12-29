@@ -1,16 +1,26 @@
 # whatwg-url
 
+An independent implementation of WHATWG URL. Not affiliated with, endorsed by or certified by the WHATWG.
+
 Use this package when you need to parse, resolve and serialize URLs following the WHATWG URL Standard's parser, or to encode and decode application/x-www-form-urlencoded text.
 
 Class: standard.
 
-Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €2,000 a year.
 
 ## Install
 
 - `.package(url: "https://github.com/rule-codes/whatwg-url", branch: "main")`
 - `.product(name: "WHATWG URL", package: "whatwg-url")`
 - `.product(name: "WHATWG URL Form Encoding", package: "whatwg-url")`
+
+Module `Either` here has the same name as the one of pointfreeco/swift-prelude; to use both, write:
+
+`.product(name: "Either", package: "swift-prelude", moduleAliases: ["Either": "PointFreeEither"])`
+
+Module `Tagged` here has the same name as the one of pointfreeco/swift-tagged; to use both, write:
+
+`.product(name: "Tagged", package: "swift-tagged", moduleAliases: ["Tagged": "PointFreeTagged"])`
 
 ## Products
 

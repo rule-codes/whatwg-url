@@ -188,9 +188,9 @@ extension `WHATWG.URL Tests`.Text {
     }
 
     @Test
-    func `an escaped multibyte character is decoded and a byte that is not UTF-8 stays escaped`() throws {
-        #expect(try WHATWG.URL("https://example.com/%C3%A9").path == .list(["é"]))
-        #expect(try WHATWG.URL("https://example.com/%ff").path == .list(["%FF"]))
+    func `a path keeps its escapes as they are written`() throws {
+        #expect(try WHATWG.URL("https://example.com/%C3%A9").path == .list(["%C3%A9"]))
+        #expect(try WHATWG.URL("https://example.com/%ff").path == .list(["%ff"]))
     }
 
     @Test
@@ -206,16 +206,16 @@ extension `WHATWG.URL Tests`.Text {
     }
 
     @Test
-    func `an empty segment does not open a path read from bytes twice`() throws {
+    func `an empty segment of a path read from bytes is kept`() throws {
         let path = try WHATWG.URL.Path(ascii: [Byte](utf8: "/a//b"), in: .list)
-        #expect(path == .list(["", "a", "b"]))
+        #expect(path == .list(["a", "", "b"]))
     }
 
     @Test
-    func `a file path keeps a drive letter written with a vertical line`() {
+    func `a file path drops a drive letter that is not normalized`() {
         var path = WHATWG.URL.Path.list(["C|"])
         let shortened = path.shorten(scheme: .file)
-        #expect(!shortened)
+        #expect(shortened)
     }
 
     @Test
@@ -248,7 +248,7 @@ extension `WHATWG.URL Tests`.Text {
         }
         let base = try WHATWG.URL("https://example.com/a/b")
         let resolved = try WHATWG.URL(ascii: bytes, in: WHATWG.URL.ParsingContext(base: base))
-        #expect(resolved.path == .list(["a", "\u{FFFD}tp:x"]))
+        #expect(resolved.path == .list(["a", "%EF%BF%BDtp:x"]))
     }
 
     @Test(arguments: [0x80, 0xFF] as [UInt8])
@@ -259,7 +259,7 @@ extension `WHATWG.URL Tests`.Text {
         #expect(throws: WHATWG.URL.Error.self) { try WHATWG.URL(ascii: bytes, in: .none) }
         let base = try WHATWG.URL("https://example.com/a/b")
         let resolved = try WHATWG.URL(ascii: bytes, in: WHATWG.URL.ParsingContext(base: base))
-        #expect(resolved.path == .list(["a", "ht\u{FFFD}tp:x"]))
+        #expect(resolved.path == .list(["a", "ht%EF%BF%BDtp:x"]))
     }
 
     @Test(arguments: [0x80, 0xFF] as [UInt8])
@@ -277,7 +277,7 @@ extension `WHATWG.URL Tests`.Text {
     func `text beyond ASCII is read as UTF-8 in the path, query, fragment and credentials`() throws {
         let url = try WHATWG.URL("https://é@example.com/é?é#é")
         #expect(url.username == "%C3%A9")
-        #expect(url.path == .list(["é"]))
+        #expect(url.path == .list(["%C3%A9"]))
         #expect(url.query == "%C3%A9")
         #expect(url.fragment == "%C3%A9")
     }

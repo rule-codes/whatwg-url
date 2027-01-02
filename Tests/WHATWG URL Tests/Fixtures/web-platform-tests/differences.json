@@ -1,40 +1,5 @@
 [
   {
-    "file": "urltestdata.json",
-    "reason": "file URLs are not parsed by the standard's file states (drive letters, hosts, backslashes, slashes) (https://github.com/rule-codes/Issues/issues/379)",
-    "cases": ["83", "84", "114", "115", "116", "117", "118", "120", "121", "128", "129", "130", "132", "135", "136", "137", "206", "266", "267", "268", "269", "270", "332", "594", "595", "605", "607", "608", "610", "611", "614", "615", "617", "619", "620", "621", "622", "623", "625", "627", "628", "630", "631", "632", "637", "638", "639", "640", "641", "642", "643", "647", "648", "651", "655", "657", "658", "659", "660", "663", "664", "665", "666", "667", "678", "679", "687", "688", "816", "817", "818", "966"]
-  },
-  {
-    "file": "urltestdata.json",
-    "reason": "the path is percent-decoded and not percent-encoded, and a host-less path that starts with // is written without /. (https://github.com/rule-codes/Issues/issues/379)",
-    "cases": ["10", "107", "108", "109", "150", "151", "156", "160", "161", "162", "163", "164", "165", "168", "169", "170", "171", "172", "173", "179", "263", "286", "287", "289", "290", "293", "294", "295", "301", "373", "756", "757", "758", "759", "760", "761", "762", "763", "764", "765", "766", "767", "825", "833", "876", "880", "892", "985", "986"]
-  },
-  {
-    "file": "urltestdata.json",
-    "reason": "a special scheme followed by other than two slashes is refused or read as a path (https://github.com/rule-codes/Issues/issues/379)",
-    "cases": ["6", "48", "68", "78", "79", "80", "81", "90", "91", "95", "96", "97", "101", "102", "202", "203", "204", "209", "210", "214", "215", "216", "220", "221", "226", "227", "229", "230", "233", "234", "246", "247", "276", "533", "957", "959", "960", "961", "962", "963"]
-  },
-  {
-    "file": "urltestdata.json",
-    "reason": "a backslash is not read as a slash in a special URL (https://github.com/rule-codes/Issues/issues/379)",
-    "cases": ["26", "30", "40", "41", "52", "53", "54", "55", "56", "167", "183", "320", "324", "325", "326", "834", "958", "964"]
-  },
-  {
-    "file": "urltestdata.json",
-    "reason": "domain to ASCII (UTS #46, IDNA) is not implemented (https://github.com/rule-codes/Issues/issues/380)",
-    "cases": ["46", "283", "296", "308", "315", "316", "318", "319", "329", "331", "342", "525", "526", "893"]
-  },
-  {
-    "file": "setters_tests.json",
-    "reason": "the package has none of the URL API setters; only href, which is a parse, can be run (https://github.com/rule-codes/Issues/issues/379)",
-    "cases": ["protocol/0", "protocol/1", "protocol/2", "protocol/3", "protocol/4", "protocol/5", "protocol/6", "protocol/7", "protocol/8", "protocol/9", "protocol/10", "protocol/11", "protocol/12", "protocol/13", "protocol/14", "protocol/15", "protocol/16", "protocol/17", "protocol/18", "protocol/19", "protocol/20", "protocol/21", "protocol/22", "protocol/23", "protocol/24", "protocol/25", "protocol/26", "protocol/27", "protocol/28", "protocol/29", "protocol/30", "protocol/31", "protocol/32", "protocol/33", "protocol/34", "username/0", "username/1", "username/2", "username/3", "username/4", "username/5", "username/6", "username/7", "username/8", "username/9", "username/10", "username/11", "username/12", "password/0", "password/1", "password/2", "password/3", "password/4", "password/5", "password/6", "password/7", "password/8", "password/9", "password/10", "password/11", "host/0", "host/1", "host/2", "host/3", "host/4", "host/5", "host/6", "host/7", "host/8", "host/9", "host/10", "host/11", "host/12", "host/13", "host/14", "host/15", "host/16", "host/17", "host/18", "host/19", "host/20", "host/21", "host/22", "host/23", "host/24", "host/25", "host/26", "host/27", "host/28", "host/29", "host/30", "host/31", "host/32", "host/33", "host/34", "host/35", "host/36", "host/37", "host/38", "host/39", "host/40", "host/41", "host/42", "host/43", "host/44", "host/45", "host/46", "host/47", "host/48", "host/49", "host/50", "host/51", "host/52", "host/53", "host/54", "host/55", "host/56", "host/57", "host/58", "host/59", "host/60", "host/61", "host/62", "host/63", "host/64", "host/65", "host/66", "host/67", "host/68", "host/69", "hostname/0", "hostname/1", "hostname/2", "hostname/3", "hostname/4", "hostname/5", "hostname/6", "hostname/7", "hostname/8", "hostname/9", "hostname/10", "hostname/11", "hostname/12", "hostname/13", "hostname/14", "hostname/15", "hostname/16", "hostname/17", "hostname/18", "hostname/19", "hostname/20", "hostname/21", "hostname/22", "hostname/23", "hostname/24", "hostname/25", "hostname/26", "hostname/27", "hostname/28", "hostname/29", "hostname/30", "hostname/31", "hostname/32", "hostname/33", "hostname/34", "hostname/35", "hostname/36", "hostname/37", "hostname/38", "hostname/39", "hostname/40", "hostname/41", "hostname/42", "hostname/43", "hostname/44", "hostname/45", "hostname/46", "hostname/47", "hostname/48", "port/0", "port/1", "port/2", "port/3", "port/4", "port/5", "port/6", "port/7", "port/8", "port/9", "port/10", "port/11", "port/12", "port/13", "port/14", "port/15", "port/16", "port/17", "port/18", "port/19", "port/20", "port/21", "port/22", "port/23", "port/24", "port/25", "port/26", "port/27", "pathname/0", "pathname/1", "pathname/2", "pathname/3", "pathname/4", "pathname/5", "pathname/6", "pathname/7", "pathname/8", "pathname/9", "pathname/10", "pathname/11", "pathname/12", "pathname/13", "pathname/14", "pathname/15", "pathname/16", "pathname/17", "pathname/18", "pathname/19", "pathname/20", "pathname/21", "pathname/22", "pathname/23", "pathname/24", "pathname/25", "pathname/26", "pathname/27", "pathname/28", "pathname/29", "pathname/30", "pathname/31", "pathname/32", "pathname/33", "search/0", "search/1", "search/2", "search/3", "search/4", "search/5", "search/6", "search/7", "search/8", "search/9", "search/10", "search/11", "search/12", "search/13", "search/14", "search/15", "hash/0", "hash/1", "hash/2", "hash/3", "hash/4", "hash/5", "hash/6", "hash/7", "hash/8", "hash/9", "hash/10", "hash/11", "hash/12", "hash/13", "hash/14", "hash/15", "hash/16", "hash/17", "hash/18", "hash/19", "hash/20", "hash/21", "hash/22", "hash/23", "hash/24", "hash/25"]
-  },
-  {
-    "file": "toascii.json",
-    "reason": "domain to ASCII (UTS #46, IDNA) is not implemented (https://github.com/rule-codes/Issues/issues/380)",
-    "cases": ["1", "4", "6", "8", "10", "17", "19", "24", "25", "29", "31", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "50", "51", "53", "59", "60", "61", "65", "67", "71", "72", "74", "75", "76", "77", "79", "80", "81", "86"]
-  },
-  {
     "file": "percent-encoding.json",
     "reason": "the parser encodes the query with UTF-8 only; other encodings are for HTML forms",
     "cases": ["0/big5", "0/euc-kr", "0/windows-1252", "1/big5", "1/iso-2022-jp", "2/iso-2022-jp", "3/gb18030", "4/shift_jis", "5/iso-8859-2", "7/windows-1252"]

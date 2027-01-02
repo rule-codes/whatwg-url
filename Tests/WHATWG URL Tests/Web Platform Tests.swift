@@ -43,21 +43,19 @@ struct `Web Platform Tests` {
     }
 
     static func component(_ name: String, of url: WHATWG.URL) -> String? {
-        let port = url.port.map { String($0.value) }
-        let host = url.host?.description ?? ""
-        return switch name {
-        case "href": url.description
-        case "protocol": url.scheme.value + ":"
-        case "username": url.username
-        case "password": url.password
-        case "host": port.map { host + ":" + $0 } ?? host
-        case "hostname": host
-        case "port": port ?? ""
-        case "pathname": url.path.description
-        case "search": url.query.flatMap { $0.isEmpty ? nil : "?" + $0 } ?? ""
+        switch name {
+        case "href": url.api.href
+        case "protocol": url.api.protocol
+        case "username": url.api.username
+        case "password": url.api.password
+        case "host": url.api.host
+        case "hostname": url.api.hostname
+        case "port": url.api.port
+        case "pathname": url.api.pathname
+        case "search": url.api.search
         case "searchParams": url.searchParams.description
-        case "hash": url.fragment.flatMap { $0.isEmpty ? nil : "#" + $0 } ?? ""
-        case "origin": url.origin
+        case "hash": url.api.hash
+        case "origin": url.api.origin
         default: nil
         }
     }
@@ -86,10 +84,26 @@ struct `Web Platform Tests` {
     }
 
     static func sets(_ property: String, _ test: IETF.RFC.`8259`.Value) throws -> Bool {
-        guard property == "href" else { return false }
         let expected = try #require(test["expected"])
         let value = try #require(test["new_value"]?.string)
-        return WHATWG.URL(parsing: value).map { matches($0, expected) } ?? false
+        let href = try #require(test["href"]?.string)
+        guard property != "href" else {
+            return WHATWG.URL(parsing: value).map { matches($0, expected) } ?? false
+        }
+        guard var url = WHATWG.URL(parsing: href) else { return false }
+        switch property {
+        case "protocol": url.api.protocol = value
+        case "username": url.api.username = value
+        case "password": url.api.password = value
+        case "host": url.api.host = value
+        case "hostname": url.api.hostname = value
+        case "port": url.api.port = value
+        case "pathname": url.api.pathname = value
+        case "search": url.api.search = value
+        case "hash": url.api.hash = value
+        default: return false
+        }
+        return matches(url, expected)
     }
 
     static func converts(_ test: IETF.RFC.`8259`.Value) throws -> Bool {

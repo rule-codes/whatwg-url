@@ -1,5 +1,6 @@
 import ASCII
 import Byte
+import Unicode_IDNA
 
 extension WHATWG.URL {
 
@@ -8,17 +9,31 @@ extension WHATWG.URL {
         public let rawValue: String
 
         public init(_ string: some StringProtocol) throws(Error) {
-            guard !string.isEmpty else { throw .empty }
-            var lowered = ""
-            lowered.reserveCapacity(string.utf8.count)
-            for character in string {
-                guard character.isASCII else { throw .notASCII(character) }
-                guard !character.utf8.contains(where: { Self.isForbidden(Byte(bitPattern: $0)) }) else {
-                    throw .forbiddenDomainCodePoint(character)
-                }
-                lowered.append(character.lowercased())
+            let name = try Self.ascii(String(string))
+            guard !name.isEmpty else { throw .empty }
+            if let forbidden = name.utf8.first(where: { Self.isForbidden(Byte(bitPattern: $0)) }) {
+                throw .forbiddenDomainCodePoint(Character(UnicodeScalar(forbidden)))
             }
-            self.rawValue = lowered
+            self.rawValue = name
+        }
+    }
+}
+
+extension WHATWG.URL.Domain {
+
+    private static func ascii(_ text: String) throws(Error) -> String {
+        guard !text.utf8.allSatisfy({ ASCII.Validation.isASCII(Byte(bitPattern: $0)) }) else {
+            return text.lowercased()
+        }
+        let processing = Unicode.IDNA.Processing(
+            checksHyphens: false,
+            usesSTD3ASCIIRules: false,
+            verifiesDNSLength: false
+        )
+        do throws(Unicode.IDNA.Error) {
+            return try processing.toASCII(text)
+        } catch {
+            throw .invalidName(error)
         }
     }
 }

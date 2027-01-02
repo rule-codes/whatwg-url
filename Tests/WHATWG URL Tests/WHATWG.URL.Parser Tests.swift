@@ -10,7 +10,7 @@ struct `WHATWG.URL.Parser Tests` {
         ("http://example.com", "http://example.com/"),
         ("HTTP://EXAMPLE.com:80/A", "http://example.com/A"),
         ("\u{0} http://example.com/a \u{1F}", "http://example.com/a"),
-        ("http://example.com:8080\\a", "http://example.com:8080/\\a"),
+        ("http://example.com:8080\\a", "http://example.com:8080/a"),
         ("foo://host", "foo://host"),
         ("foo://host/", "foo://host/"),
         ("foo://host:7?q", "foo://host:7?q"),
@@ -23,8 +23,10 @@ struct `WHATWG.URL.Parser Tests` {
         ("foo:/", "foo:/"),
         ("foo:a b?c d#e f", "foo:a b?c%20d#e%20f"),
         ("foo:", "foo:"),
-        ("http:/example.com", "invalidStructure(\"Missing // after special scheme\")"),
-        ("http:x", "invalidStructure(\"Missing // after special scheme\")"),
+        ("http:/example.com", "http://example.com/"),
+        ("http:\\\\example.com", "http://example.com/"),
+        ("http:////example.com", "http://example.com/"),
+        ("http:x", "http://x/"),
         ("http://[::1]:81/", "http://[::1]:81/"),
         ("http://a/b/../../../c/.", "http://a/c/"),
         ("http://a/b/%2E%2e", "http://a/"),
@@ -46,7 +48,7 @@ struct `WHATWG.URL.Parser Tests` {
     }
 
     @Test(arguments: [
-        ("", "http://u:p@host:81/a/b?q#f"),
+        ("", "http://u:p@host:81/a/b?q"),
         ("c", "http://u:p@host:81/a/c"),
         ("/c", "http://u:p@host:81/c"),
         ("..", "http://u:p@host:81/"),
@@ -64,11 +66,11 @@ struct `WHATWG.URL.Parser Tests` {
     }
 
     @Test
-    func `a rooted reference to a base without a special scheme keeps an empty path empty`() throws {
+    func `a rooted reference to a base without a special scheme has an empty segment`() throws {
         let base = try WHATWG.URL("foo://host/a")
-        #expect(try WHATWG.URL("/", base: base).path == .emptyList)
-        #expect(try WHATWG.URL("/?q", base: base).description == "foo://host?q")
-        #expect(try WHATWG.URL("/#f", base: base).description == "foo://host#f")
+        #expect(try WHATWG.URL("/", base: base).path == .list([""]))
+        #expect(try WHATWG.URL("/?q", base: base).description == "foo://host/?q")
+        #expect(try WHATWG.URL("/#f", base: base).description == "foo://host/#f")
         #expect(try WHATWG.URL("/b", base: base).description == "foo://host/b")
     }
 
@@ -120,21 +122,35 @@ struct `WHATWG.URL.Parser Tests` {
         let url = try WHATWG.URL(#"foo:? "<>`/:;=@[\]^|'~# "<>`#/:;=@[\]^|'~"#)
         #expect(url.query == #"%20%22%3C%3E`/:;=@[\]^|'~"#)
         #expect(url.fragment == #"%20%22%3C%3E%60#/:;=@[\]^|'~"#)
-        let user = try WHATWG.URL(#"http://"<>`;=@[\]^|'~@host/"#).username
+        let user = try WHATWG.URL(#"foo://"<>`;=@[\]^|'~@host/"#).username
         #expect(user == "%22%3C%3E%60%3B%3D%40%5B%5C%5D%5E%7C'~")
     }
 
     @Test(arguments: [
-        ("%41%c3%a9", "Aé"),
-        ("%C3%28", "%C3%28"),
-        ("%c3", "%C3"),
-        ("%C3%", "%C3%"),
-        ("%C3%A9%4", "é%4"),
+        ("%41%c3%a9", "%41%c3%a9"),
+        ("a%2fc", "a%2fc"),
         ("%", "%"),
         ("a%zzb", "a%zzb"),
-        ("%C3x%A9", "%C3x%A9"),
+        ("a b", "a%20b"),
+        ("é", "%C3%A9"),
+        ("\"<>^`{}|", "%22%3C%3E%5E%60%7B%7D|"),
     ])
-    func `a path segment decodes the escapes that spell text and keeps the others`(text: String, segment: String) throws {
+    func `a path segment keeps its escapes and encodes what the standard names`(text: String, segment: String) throws {
         #expect(try WHATWG.URL("http://a/" + text).path == .list([segment]))
+    }
+
+    @Test(arguments: [
+        ("foo:/.//a", "foo:/.//a"),
+        ("foo:/a/..//b", "foo:/.//b"),
+        ("foo:a ?q", "foo:a%20?q"),
+        ("foo:a  #f", "foo:a %20#f"),
+        ("file:c|/a/../..", "file:///c:/"),
+        ("file://localhost/a", "file:///a"),
+        ("file:\\\\host\\a", "file://host/a"),
+    ])
+    func `an address is written so that it reads back as itself`(text: String, result: String) throws {
+        let url = try WHATWG.URL(text)
+        #expect(url.description == result)
+        #expect(try WHATWG.URL(result) == url)
     }
 }

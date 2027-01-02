@@ -8,23 +8,24 @@ struct `WHATWG.URL.Path Tests` {
     @Test(arguments: [
         ("", [""]),
         ("a/b/c", ["a", "b", "c"]),
-        ("/a//b/", ["", "a", "b"]),
+        ("/a//b/", ["a", "", "b", ""]),
         ("a/./b/../c", ["a", "c"]),
         ("../a", ["a"]),
         ("a%2Fb/%2e%2E/c", ["c"]),
+        ("a b/é?#", ["a%20b", "%C3%A9%3F%23"]),
     ])
     func `a list is read with its dots resolved`(text: String, segments: [String]) throws {
         #expect(try WHATWG.URL.Path(ascii: [Byte](utf8: text), in: .list) == .list(segments))
     }
 
     @Test
-    func `an opaque path is decoded as a whole`() throws {
-        #expect(try WHATWG.URL.Path(ascii: [Byte](utf8: "a/../%41"), in: .opaque) == .opaque("a/../A"))
+    func `an opaque path keeps its escapes and encodes controls`() throws {
+        #expect(try WHATWG.URL.Path(ascii: [Byte](utf8: "a/../%41\u{1}"), in: .opaque) == .opaque("a/../%41%01"))
     }
 
     @Test(arguments: [
         (["C:"], false),
-        (["c|"], false),
+        (["c|"], true),
         (["C:", "a"], true),
         (["1:"], true),
         (["C/"], true),

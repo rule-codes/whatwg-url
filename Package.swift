@@ -32,6 +32,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/ietf-rfc-791", branch: "main", traits: ["Coder"]),
         .package(url: "https://github.com/rule-codes/ietf-rfc-8259", branch: "main"),
         .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
+        .package(url: "https://github.com/rule-codes/unicode-idna", branch: "main"),
     ],
     targets: [
 
@@ -46,6 +47,7 @@ let package = Package(
                 .product(name: "IETF RFC 4291", package: "ietf-rfc-4291"),
                 .product(name: "IETF RFC 791", package: "ietf-rfc-791"),
                 .product(name: "Product Macro", package: "product"),
+                .product(name: "Unicode IDNA", package: "unicode-idna"),
             ]
         ),
 
@@ -74,6 +76,7 @@ let package = Package(
                 .product(name: "IETF RFC 4291", package: "ietf-rfc-4291"),
                 .product(name: "IETF RFC 791", package: "ietf-rfc-791"),
                 .product(name: "IETF RFC 8259", package: "ietf-rfc-8259"),
+                .product(name: "Unicode IDNA", package: "unicode-idna"),
             ],
             exclude: ["Fixtures"]
         ),

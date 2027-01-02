@@ -11,14 +11,14 @@
 
         @Test
         func `WHATWG.URL.init(ascii:in:) by hand`() {
-            Self.record("WHATWG.URL.init(ascii:in:)", expected: 4) {
+            Self.record("WHATWG.URL.init(ascii:in:)", expected: 3) {
                 do { Benchmark.consume(try WHATWG.URL(ascii: Self.address, in: .none)) } catch {}
             }
         }
 
         @Test
         func `WHATWG.URL.Path.init(ascii:in:) by hand`() {
-            Self.record("WHATWG.URL.Path.init(ascii:in:)", expected: 9) {
+            Self.record("WHATWG.URL.Path.init(ascii:in:)", expected: 3) {
                 do { Benchmark.consume(try WHATWG.URL.Path(ascii: Self.path, in: .list)) } catch {}
             }
         }

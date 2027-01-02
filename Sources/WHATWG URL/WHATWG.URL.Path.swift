@@ -17,26 +17,13 @@ extension WHATWG.URL.Path {
         ascii bytes: Bytes,
         in context: WHATWG.URL.Path.Context
     ) throws(Error) where Bytes.Element == Byte {
-        let input = String(decoding: bytes, as: UTF8.self)
+        let text = String(decoding: bytes, as: UTF8.self)
+        switch context.kind {
+        case .opaque:
+            self = .opaque(WHATWG.URL.PercentEncoding.encode(text, using: .control))
 
-        if context.kind == .opaque {
-
-            let decoded = WHATWG.URL.PercentEncoding.decode(input)
-            self = .opaque(decoded)
-        } else {
-
-            var segments: [String] = []
-            for field in WHATWG.URL.Fields(input[...], separator: "/") {
-                let decoded = WHATWG.URL.PercentEncoding.decode(String(field))
-
-                if decoded == ".." {
-                    _ = segments.popLast()
-                } else if decoded != "." && (!decoded.isEmpty || segments.isEmpty) {
-                    segments.append(decoded)
-                }
-            }
-
-            self = .list(segments)
+        case .list:
+            self = text.utf8.span.bytes { WHATWG.URL.Parser.path($0) }
         }
     }
 }
@@ -64,7 +51,7 @@ extension WHATWG.URL.Path {
     @discardableResult
     public mutating func shorten(scheme: WHATWG.URL.Scheme) -> Bool {
         guard case .list(let segments) = self, let last = segments.last else { return false }
-        if scheme.value == "file" && segments.count == 1 && Self.isWindowsDriveLetter(last) {
+        if scheme == .file && segments.count == 1 && Self.isNormalizedWindowsDriveLetter(last) {
             return false
         }
         removeLast()
@@ -96,10 +83,12 @@ extension WHATWG.URL.Path {
         }
     }
 
-    private static func isWindowsDriveLetter(_ segment: String) -> Bool {
-        let bytes = segment.utf8.lazy.map(Byte.init(bitPattern:))
-        guard bytes.count == 2, let letter = bytes.first, let mark = bytes.last else { return false }
-        return ASCII.Classification.isLetter(letter)
-            && (mark == ASCII.Code.colon.byte || mark == ASCII.Code.verticalLine.byte)
+    static func isNormalizedWindowsDriveLetter(_ segment: String) -> Bool {
+        segment.utf8.span.bytes { isWindowsDriveLetter($0) } && segment.utf8.last == ASCII.Code.colon.byte.bitPattern
+    }
+
+    static func isWindowsDriveLetter(_ bytes: borrowing Swift::Span<Byte>) -> Bool {
+        bytes.count == 2 && ASCII.Classification.isLetter(bytes[0])
+            && (bytes[1] == ASCII.Code.colon.byte || bytes[1] == ASCII.Code.verticalLine.byte)
     }
 }

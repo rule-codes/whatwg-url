@@ -47,21 +47,20 @@ extension WHATWG.URL.Host {
         }
 
         if context.kind == .special {
-            let decoded = WHATWG.URL.PercentEncoding.decode(text)
-
-            if IETF.RFC.`791`.IPv4.Address.ends(inNumber: decoded) {
-                guard let address = IETF.RFC.`791`.IPv4.Address(whatwgString: decoded) else {
-                    throw .invalidIPv4Address(text)
-                }
-                self = .ipv4(address)
-                return
-            }
-
+            let domain: WHATWG.URL.Domain
             do throws(WHATWG.URL.Domain.Error) {
-                self = .domain(try WHATWG.URL.Domain(decoded))
+                domain = try WHATWG.URL.Domain(WHATWG.URL.PercentEncoding.decode(text))
             } catch {
                 throw .invalidDomain(text)
             }
+            guard IETF.RFC.`791`.IPv4.Address.ends(inNumber: domain.rawValue) else {
+                self = .domain(domain)
+                return
+            }
+            guard let address = IETF.RFC.`791`.IPv4.Address(whatwgString: domain.rawValue) else {
+                throw .invalidIPv4Address(text)
+            }
+            self = .ipv4(address)
         } else {
             if let forbidden = bytes.first(where: Self.isForbidden) {
                 throw .forbiddenHostCodePoint(Character(UnicodeScalar(forbidden.bitPattern)))

@@ -26,6 +26,10 @@ extension WHATWG.URL: CustomStringConvertible {
             }
         }
 
+        if host == nil, case .list(let segments) = path, segments.count > 1, segments.first?.isEmpty == true {
+            output += "/."
+        }
+
         output += path.description
 
         if let query {
@@ -47,12 +51,18 @@ extension WHATWG.URL {
         ascii bytes: Bytes,
         in context: ParsingContext
     ) throws(Error) where Bytes.Element == Byte {
-        var kept: [Byte] = []
-        kept.reserveCapacity(bytes.count)
-        for byte in bytes where !Self.isRemoved(byte) {
-            kept.append(byte)
-        }
-        self = try Parser.parse(kept.span, in: context)
+        let stored = bytes.withContiguousStorageIfAvailable { Parser.text(unsafe $0.span) }
+        try self.init(stored ?? Parser.text([Byte](bytes).span), in: context)
+    }
+
+    private init(_ text: String, in context: ParsingContext) throws(Error) {
+        let text = Self.withoutTabsAndNewlines(text)
+        self = try text.utf8.span.bytes { bytes throws(Error) in try Parser.parse(bytes, in: context) }
+    }
+
+    static func withoutTabsAndNewlines(_ text: String) -> String {
+        guard text.utf8.contains(where: { isRemoved(Byte(bitPattern: $0)) }) else { return text }
+        return String(decoding: text.utf8.filter { !isRemoved(Byte(bitPattern: $0)) }, as: UTF8.self)
     }
 
     private static func isRemoved(_ byte: Byte) -> Bool {
@@ -63,14 +73,7 @@ extension WHATWG.URL {
 extension WHATWG.URL {
 
     public init(_ string: some StringProtocol, base: WHATWG.URL? = nil) throws(Error) {
-        let text = String(string)
-        let context = ParsingContext(base: base)
-        let bytes = text.utf8.lazy.map(Byte.init(bitPattern:))
-        guard !bytes.contains(where: Self.isRemoved) else {
-            try self.init(ascii: bytes, in: context)
-            return
-        }
-        self = try text.utf8.span.bytes { bytes throws(Error) in try Parser.parse(bytes, in: context) }
+        try self.init(String(string), in: ParsingContext(base: base))
     }
 
     public init?(parsing string: some StringProtocol, base: WHATWG.URL? = nil) {

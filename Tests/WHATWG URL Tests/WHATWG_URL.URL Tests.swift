@@ -349,9 +349,9 @@ extension `WHATWG.URL Tests` {
     struct `URL - Percent Encoding` {
 
         @Test
-        func `percent-encoded path is decoded during parsing`() throws {
+        func `percent-encoded path is kept during parsing`() throws {
             let url = try WHATWG.URL("http://example.com/hello%20world")
-            #expect(url.path == .list(["hello world"]))
+            #expect(url.path == .list(["hello%20world"]))
         }
 
         @Test
@@ -386,9 +386,9 @@ extension `WHATWG.URL Tests` {
         }
 
         @Test
-        func `missing slashes for special scheme throws`() {
-            #expect(throws: WHATWG.URL.Error.self) {
-                try WHATWG.URL("http:example.com")
+        func `special scheme without a host throws`() {
+            #expect(throws: WHATWG.URL.Error.invalidHost(.emptyHostNotAllowed)) {
+                try WHATWG.URL("http:")
             }
         }
 

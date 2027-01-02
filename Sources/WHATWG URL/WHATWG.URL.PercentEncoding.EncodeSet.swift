@@ -13,6 +13,8 @@ extension WHATWG.URL.PercentEncoding {
 
         case specialQuery
 
+        case path
+
         case userinfo
     }
 }
@@ -25,23 +27,22 @@ extension WHATWG.URL.PercentEncoding.EncodeSet {
             return self != .control
 
         case ASCII.Code.leftSingleQuotationMark.byte:
-            return self == .fragment || self == .userinfo
+            return self == .fragment || self == .path || self == .userinfo
 
         case ASCII.Code.numberSign.byte:
-            return self == .query || self == .specialQuery || self == .userinfo
+            return self != .control && self != .fragment
 
         case ASCII.Code.apostrophe.byte:
             return self == .specialQuery
 
         case ASCII.Code.questionMark.byte, ASCII.Code.leftBrace.byte,
-            ASCII.Code.rightBrace.byte:
-            return self == .userinfo
+            ASCII.Code.rightBrace.byte, ASCII.Code.circumflexAccent.byte:
+            return self == .path || self == .userinfo
 
         case ASCII.Code.solidus.byte, ASCII.Code.colon.byte, ASCII.Code.semicolon.byte,
             ASCII.Code.equalsSign.byte, ASCII.Code.commercialAt.byte,
             ASCII.Code.leftBracket.byte, ASCII.Code.reverseSolidus.byte,
-            ASCII.Code.rightBracket.byte, ASCII.Code.circumflexAccent.byte,
-            ASCII.Code.verticalLine.byte:
+            ASCII.Code.rightBracket.byte, ASCII.Code.verticalLine.byte:
             return self == .userinfo
 
         default:
